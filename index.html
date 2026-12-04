@@ -842,26 +842,27 @@ async function geminiModels(key){
   if(!r.ok){const t=((j.error||{}).message||'')+'';throw {code:r.status===429?'rate_limited':'bad_key',msg:t.slice(0,160)}}
   const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>String(m.name).replace('models/',''));
   const score=n=>(/flash/.test(n)?0:5)+(/lite/.test(n)?1:0)+(/preview|exp/.test(n)?2:0)+(/image|tts|audio|live|embed|think/.test(n)?20:0)-(parseFloat((n.match(/gemini-(\d+(\.\d+)?)/)||[])[1])||0);
-  const best=ms.filter(n=>/^gemini/.test(n)).sort((a,b)=>score(a)-score(b));
-  if(best[0])LS.set('gauto',best.slice(0,3).join(','));
+  const best=ms.filter(n=>/^gemini/.test(n)&&!/image|tts|audio|live|embed|robotics|computer/.test(n)).sort((a,b)=>score(a)-score(b));
+  if(best[0])LS.set('gauto',best.slice(0,4).join(','));
   return best;
 }
 async function askGemini(prompt,blob){
   const key=LS.get('gkey').replace(/[^A-Za-z0-9_.-]/g,'');if(!key)throw {code:'no_key'};
   const parts=[{text:prompt}];if(blob)parts.push({inline_data:{mime_type:'image/jpeg',data:await blobB64(blob)}});
   if(!LS.get('gauto')){try{await geminiModels(LS.get('gkey').replace(/[^A-Za-z0-9_.-]/g,''))}catch(e){if(e.code!=='offline'&&e.code!=='timeout')throw e}}
-  const models=[...new Set([LS.get('gmodel'),...LS.get('gauto').split(','),'gemini-flash-latest','gemini-3-flash-preview','gemini-2.5-flash'].filter(Boolean))].slice(0,5);let last={code:'unavailable'};
+  const models=[...new Set([LS.get('gmodel'),...LS.get('gauto').split(','),'gemini-flash-latest','gemini-flash-lite-latest','gemini-2.5-flash','gemini-2.5-flash-lite'].filter(Boolean))].slice(0,6);let last={code:'unavailable'};
+  for(let pass=0;pass<2;pass++){if(pass){if(last.code!=='unavailable'&&last.code!=='empty')break;await sleep(2500)}
   for(const m of models){
     let r;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),60000);try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0.3}}),signal:ac.signal})}catch(e){clearTimeout(to);throw {code:e&&e.name==='AbortError'?'timeout':'offline',msg:String(e&&e.message||e)}}clearTimeout(to);
     if(r.status===404){last={code:'model'};continue}
     if(r.status===400||r.status===401||r.status===403||r.status===429){let t='';try{const er=(await r.json()).error||{};t=(er.message||'')+' '+JSON.stringify(er.details||'')}catch(e){}
       if(/limit: ?0|not found|not supported|model/i.test(t)&&!/API key not valid/i.test(t)){last={code:'model',msg:t.slice(0,160)};continue}
       if(r.status===429)throw {code:'rate_limited',msg:t.slice(0,160)};throw {code:'bad_key',msg:t.slice(0,160)}}
-    if(!r.ok)throw {code:'unavailable'};
+    if(!r.ok){let t='';try{t=((await r.json()).error||{}).message||''}catch(e){}last={code:'unavailable',msg:m+': HTTP '+r.status+' '+String(t).slice(0,100)};continue}
     let j;try{j=await r.json()}catch(e){last={code:'parse',msg:'keine JSON-Antwort'};continue}const cand=(j.candidates||[])[0]||{},txt=((cand.content||{}).parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
     if(!txt.trim()){last={code:'empty',msg:m+': '+(cand.finishReason||'')+' '+JSON.stringify(j.promptFeedback||'').slice(0,100)};continue}
     try{return parseJ(txt)}catch(e){last={code:'parse',msg:m+': '+txt.slice(0,100)};continue}
-  }
+  }}
   throw last;
 }
 async function askClaudeOnly(prompt,blob){
@@ -886,6 +887,7 @@ function aiErr(e){const c=e&&e.code;return {
   parse:'Gemini hat geantwortet, aber nicht im erwarteten Format.',
   not_granted:'Die KI ist hier nicht verfügbar. Erlaube den Zugriff oder trag unter „Buddy“ → „KI“ einen Gemini-Schlüssel ein.',
   no_images:'Bilder sind hier gerade nicht möglich.',
+  unavailable:'Gemini ist gerade überlastet. Versuch es in ein paar Minuten nochmal.',
   rate_limited:'Kurz Pause, das Tageslimit oder zu viele Anfragen. Versuch es später nochmal.'}[c]||'Das hat leider nicht geklappt. Versuch es nochmal, mit mehr Licht und näher dran.'}
 
 /* ---------- Live-Barcode-Scanner (nur auf eigener Webseite möglich) ---------- */
