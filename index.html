@@ -695,7 +695,7 @@ function render(){
 function renderToday(){
   const p=prof(),pl=curPlan(),k=st.day,d=getDay(k),t=totals(d),isToday=k===dk(),s=stats(),hide=p.hide||{};
   const burn=burned(d),goalK=dayGoal(d,pl),left=goalK-t.kcal,frac=clamp(t.kcal/goalK,0,1),R=72,C=2*Math.PI*R;
-  const lines=buddyLines(),msg=lines[st.buddyI%lines.length];
+  const lines=buddyLines(),msg=lines[st.buddyI%lines.length],yd=peekDay(addDays(k,-1));
   const cups=Math.round(pl.water/250),full=Math.floor(d.water/250);
   const dl=isToday?'Heute':parseDk(k).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const bar=(lab,v,g,col)=>`<div class="mac"><div class="row sp small"><b>${lab}</b><span class="mute" style="white-space:nowrap">${r0(v)} / ${g} g</span></div><div class="bar"><i style="width:${clamp(v/g*100,0,100)}%;background:${col}"></i></div></div>`;
@@ -703,12 +703,13 @@ function renderToday(){
   <div class="daynav"><button data-act="day" data-n="-1" aria-label="Vorheriger Tag">${ic('l')}</button><h2 style="font-size:22px">${esc(dl)}</h2><button data-act="day" data-n="1" aria-label="Nächster Tag" ${isToday?'disabled style="opacity:.3"':''}>${ic('r')}</button></div>
   ${hide.buddy?'':`<div class="card hero">${stkSlot(0)}<button data-act="buddy" aria-label="Buddy antippen">${buddySVG(p.buddy,96)}</button><div><div class="bubble">${esc(msg)}</div><div class="row small mute" style="margin-top:8px;gap:14px"><span class="row" style="gap:4px">${ic('flame','width:18px;height:18px;color:#ff7a45')}${s.streak} ${s.streak===1?'Tag':'Tage'} Serie</span><span class="row" style="gap:4px">${ic('star','width:18px;height:18px;color:#f5b301')}${s.stars} ${s.stars===1?'Stern':'Sterne'}</span></div></div></div>`}
   ${hide.macros?'':`<div class="card ringwrap">${stkSlot(1)}<div class="ring"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--soft)" stroke-width="16"/><circle cx="85" cy="85" r="${R}" fill="none" stroke="${left<0?'#ff9f1c':'var(--acc)'}" stroke-width="16" stroke-linecap="round" stroke-opacity="${frac>0?1:0}" stroke-dasharray="${(C*frac).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="c"><span class="num">${fmt(Math.abs(left),0)}</span><span class="small mute">${left<0?'kcal drüber':'kcal übrig'}</span><span class="small mute">${fmt(t.kcal,0)} / ${fmt(goalK,0)}</span></div></div>
-  <div>${bar('Eiweiß',t.p,pl.p,'#ff7aa2')}${bar('Kohlenhydr.',t.c,pl.c,'#ffc145')}${bar('Fett',t.f,pl.f,'#6ec6f0')}</div></div>`}
+  <button data-act="nutri" style="text-align:left;width:100%" aria-label="Nährstoff-Details">${bar('Eiweiß',t.p,pl.p,'#ff7aa2')}${bar('Kohlenhydr.',t.c,pl.c,'#ffc145')}${bar('Fett',t.f,pl.f,'#6ec6f0')}<span class="small mute">Details ›</span></button></div>`}
+  ${p.fast&&p.fast.on?fastCard(p):''}
   ${hide.quick?'':`<div class="quick"><button data-act="photo">${ic('cam')}Foto</button><button data-act="barcode">${ic('bar')}Barcode</button><button data-act="voice">${ic('mic')}Sprechen</button><button data-act="search">${ic('search')}Suchen</button></div>`}
   ${hide.water?'':`<div class="card"><div class="row sp"><h3>Wasser</h3><span class="row" style="gap:6px"><span class="mute small">${fmt(d.water/1000,2)} / ${fmt(pl.water/1000,2)} l</span><button class="btn" style="min-height:36px;padding:0 10px" data-act="healthInfo" aria-label="Wasserflasche verbinden">${p.health?'⚙︎':'Flasche?'}</button></span></div>
    <div class="cups">${Array.from({length:Math.max(cups,full)},(_,i)=>`<button class="cup ${i<full?'full':''}" data-act="cup" data-i="${i}" aria-label="Glas ${i+1}"></button>`).join('')}</div>
    ${p.health?`<button class="btn" data-act="healthPaste" style="width:100%;justify-content:center;margin-bottom:8px">💧 Aus Health einfügen</button>`:''}<div class="row"><button class="btn" data-act="water" data-n="-250">${ic('minus')}</button><button class="btn" data-act="water" data-n="250" style="flex:1;justify-content:center">${ic('plus')} 1 Glas</button><button class="btn" data-act="water" data-n="500">+500</button></div></div>`}
-  <div class="card">${stkSlot(2)}${MEALS.map(([mk,mn])=>{const a=d.meals[mk];const sum=a.reduce((x,e)=>x+(e.kcal||0),0);return `<div class="meal"><div class="row sp"><h3 style="font-size:19px">${mn}</h3><div class="row"><span class="mute small">${fmt(sum,0)} kcal</span><button class="btn" data-act="addMeal" data-m="${mk}" aria-label="${mn} hinzufügen">${ic('plus')}</button></div></div>${a.map(e=>`<button class="entry" data-act="entry" data-m="${mk}" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b>${e.amt?` <span class="mute small">${esc(e.amt)}</span>`:''}</span><span class="mute">${fmt(e.kcal,0)}</span></button>`).join('')}</div>`}).join('')}</div>
+  <div class="card">${stkSlot(2)}${MEALS.map(([mk,mn])=>{const a=d.meals[mk];const sum=a.reduce((x,e)=>x+(e.kcal||0),0);return `<div class="meal"><div class="row sp"><h3 style="font-size:19px">${mn}</h3><div class="row"><span class="mute small">${fmt(sum,0)} kcal</span>${a.length?`<button class="btn" style="padding:0 10px" data-act="mealMenu" data-m="${mk}" aria-label="${mn} Optionen">⋯</button>`:''}<button class="btn" data-act="addMeal" data-m="${mk}" aria-label="${mn} hinzufügen">${ic('plus')}</button></div></div>${!a.length&&yd&&yd.meals[mk]&&yd.meals[mk].length?`<button class="chip" style="margin-top:6px;min-height:36px;font-size:14px" data-act="copyYest" data-m="${mk}">↺ Wie gestern (${fmt(yd.meals[mk].reduce((x,e)=>x+(e.kcal||0),0),0)} kcal)</button>`:''}${a.map(e=>`<button class="entry" data-act="entry" data-m="${mk}" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b>${e.amt?` <span class="mute small">${esc(e.amt)}</span>`:''}</span><span class="mute">${fmt(e.kcal,0)}</span></button>`).join('')}</div>`}).join('')}</div>
   ${hide.sport?'':`<div class="card"><div class="row sp"><h3>Bewegung</h3><div class="row"><span class="mute small">${burn?'🔥 '+fmt(burn,0)+' kcal':''}</span><button class="btn" data-act="actAdd" aria-label="Bewegung hinzufügen">${ic('plus')}</button></div></div>${dayActs(d).map(a=>`<button class="entry" data-act="actEntry" data-id="${esc(a.id)}"><span><b>${esc(a.name)}</b> <span class="mute small">${a.min} Min</span></span><span class="mute">−${fmt(a.kcal,0)}</span></button>`).join('')||'<p class="small mute" style="margin:6px 0 0">Spazieren, Gym, Tanzen … jede Bewegung zählt!</p>'}${burn&&!p.sportAdd?'<p class="small mute" style="margin:6px 0 0">Wird nicht zum Ziel addiert (einstellbar unter Buddy → App-Design).</p>':''}</div>`}
   ${hide.diary?'':`<div class="card">${stkSlot(3)}<h3>Wie geht's dir?</h3><div class="moods" style="margin:10px 0">${[0,1,2,3,4].map(i=>`<button data-act="mood" data-i="${i}" class="${d.mood===i?'on':''}" aria-label="Stimmung ${i+1}">${face(i)}</button>`).join('')}</div><textarea id="note" placeholder="Kurze Notiz für dein Tagebuch (optional)">${esc(d.note)}</textarea></div>`}`;
 }
@@ -730,7 +731,7 @@ function renderRecipes(){
 function renderProgress(){
   const p=prof(),pl=curPlan(),w=latestWeight(),s=stats(),start=weights().list[0]?weights().list[0].kg:p.w;
   const rem=pl.mode==='abnehmen'?Math.max(0,w-pl.goal):pl.mode==='zunehmen'?Math.max(0,pl.goal-w):0;
-  return `<h1 style="font-size:32px;margin:6px 0 12px">Fortschritt</h1>
+  return `<h1 style="font-size:32px;margin:6px 0 12px">Fortschritt</h1>${weekCard()}
   <div class="card"><div class="stat"><div><div class="num">${fmt(w)}</div><div class="small mute">kg jetzt</div></div><div><div class="num">${fmt(pl.goal)}</div><div class="small mute">kg Ziel</div></div><div><div class="num">${fmt(start-w)}</div><div class="small mute">kg geschafft</div></div></div>
   <div class="fig" id="wfig" style="margin-top:12px"><svg id="wsvg"></svg></div>
   <div class="row" style="margin-top:12px"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="Gewicht heute (kg)"><button class="btn" data-act="addWeight" style="min-height:50px;flex:none">Speichern</button></div></div>
@@ -802,6 +803,7 @@ function renderMe(){
   ${sec('backup','Datensicherung',`<p class="small mute">${S.db?'Deine Daten liegen in deinem Claude-Konto.':'Deine Daten liegen nur auf diesem Gerät. Mach ab und zu eine Sicherung.'} Mit einer Sicherung kannst du auch zwischen der Claude-Version und deiner eigenen Webseite umziehen.</p>
    <div class="row wrap" style="gap:8px"><button class="btn" data-act="bkCopy">Sicherung kopieren</button>${IN_CLAUDE?'':'<button class="btn" data-act="bkFile">Als Datei speichern</button>'}<button class="btn" data-act="bkPaste">Sicherung einfügen</button></div>`)}
   <div class="card"><div class="row sp"><div><h3>Erinnerungen</h3><p class="small mute" style="margin:4px 0 0">Dein Buddy erinnert dich an Wasser, solange die App offen ist.</p></div><button class="toggle ${p.reminders!==false?'on':''}" data-act="rem" aria-label="Erinnerungen"></button></div></div>
+  <div class="card"><div class="row sp"><div><h3>Fasten-Timer</h3><p class="small mute" style="margin:4px 0 0">Intervallfasten auf der Startseite. Nur, wenn es dir guttut – kein Muss.</p></div><button class="toggle ${p.fast&&p.fast.on?'on':''}" data-act="fastTog" aria-label="Fasten-Timer"></button></div>${p.fast&&p.fast.on?`<div class="row wrap" style="gap:8px;margin-top:10px">${[12,14,16].map(x=>`<button class="chip ${(p.fast.h||16)===x?'on':''}" data-act="fastH" data-h="${x}">${x}:${24-x}</button>`).join('')}</div>`:''}</div>
   <div class="card"><h3>Profil &amp; Plan</h3><p class="small mute">${esc(p.name||'Du')} · ${p.age} Jahre · ${p.h} cm · Ziel ${fmt(p.goal)} kg</p><button class="big ghost" data-act="redoOb">${ic('pen')} Fragen neu beantworten</button></div>
   <div class="card small"><h3>Als App aufs iPhone</h3><p>Öffne diese Seite in Safari, tippe auf Teilen und dann auf „Zum Home-Bildschirm“. ${S.db?'Deine Daten liegen in deinem Claude-Konto und sind auf allen Geräten gleich.':'Gerade wird nur auf diesem Gerät gespeichert.'}</p></div>`;
 }
@@ -930,6 +932,7 @@ function renderSearch(q0){
   const row=(x,sub)=>`<button class="entry" data-act="pick" data-id="${esc(x.id)}" style="background:var(--card);box-shadow:var(--shadow);margin-top:8px;min-height:52px;align-items:center"><span><b>${esc(x.name)}</b><br><span class="small mute">${sub}</span></span>${ic('plus','color:var(--acc)')}</button>`;
   let h='';
   if(q.length>=2)h+=`<button class="big ghost" style="margin-top:10px;min-height:50px;font-size:16px" data-act="aiText">${ic('spark')} „${esc(q0.trim().slice(0,40))}“ von der KI schätzen lassen</button>`;
+  const favs=(pr.favs||[]).filter(x=>!q||words.every(w=>x.name.toLowerCase().includes(w)));if(favs.length)h+=`<p class="small mute" style="margin:12px 0 0"><b>⭐ Lieblingsmahlzeiten</b></p>`+favs.slice(0,6).map((x,i)=>`<button class="entry" data-act="favAdd" data-i="${(pr.favs||[]).indexOf(x)}" style="background:var(--card);box-shadow:var(--shadow);margin-top:8px;min-height:52px;align-items:center"><span><b>${esc(x.name)}</b><br><span class="small mute">${fmt(x.items.reduce((s,e)=>s+(e.kcal||0),0),0)} kcal · ${x.items.length} Teile</span></span>${ic('plus','color:var(--acc)')}</button>`).join('');
   const r=rec.filter(m).slice(0,q?5:8);if(r.length)h+=`<p class="small mute" style="margin:12px 0 0"><b>Zuletzt</b></p>`+r.map(x=>row(x,`${fmt(x.kcal,0)} kcal${x.amt?' · '+esc(x.amt):''}`)).join('');
   const sv=saved.filter(m).slice(0,8);if(sv.length)h+=`<p class="small mute" style="margin:12px 0 0"><b>Deine Produkte</b></p>`+sv.map(x=>row(x,`${fmt(x.kcal,0)} kcal / 100 g`)).join('');
   const f=FOODS.filter(m).slice(0,q?8:10);if(f.length)h+=`<p class="small mute" style="margin:12px 0 0"><b>Grundnahrungsmittel</b></p>`+f.map(x=>row(x,`${fmt(x.kcal,0)} kcal / 100 g`)).join('');
@@ -1399,6 +1402,36 @@ async function onPet(file){
     openSheet(`<h2>Das ist dein Haustier-Buddy!</h2><div style="text-align:center">${buddySVG(st.petB,170)}</div><p style="text-align:center;margin:4px 0"><b>${esc(sp.n)}${st.petB.breed?' · '+esc(st.petB.breed):''}</b></p>${r.note?`<p class="bubble">${esc(String(r.note).slice(0,160))}</p>`:''}<button class="big" style="margin-top:12px" data-act="petOk">Übernehmen</button><button class="big ghost" style="margin-top:10px" data-act="petPhoto">${ic('cam')} Anderes Foto</button><p class="small mute" style="margin-top:10px">Danach kannst du Farben, Ohren, Muster usw. unter „Buddy“ weiter anpassen.</p>`)}
   catch(e){if(e&&e.code==='cancel')return;openSheet(`<h2>Hm …</h2><p>${esc(e&&e.msg?e.msg:aiErr(e))}</p><button class="big" data-act="petPhoto">${ic('cam')} Nochmal versuchen</button>`)}
 }
+
+/* ---------- Extras: Woche, Favoriten, Fasten, Nährstoffe ---------- */
+function fastCard(p){
+  const f=p.fast,now=Date.now(),goal=(f.h||16)*3600000;
+  if(!f.start)return `<div class="card row sp"><div><h3>Fasten</h3><p class="small mute" style="margin:4px 0 0">${f.h||16}:${24-(f.h||16)} · Starte nach deiner letzten Mahlzeit.</p></div><button class="btn" data-act="fastGo">▶ Start</button></div>`;
+  const el=now-f.start,fr=clamp(el/goal,0,1),hh=Math.floor(el/3600000),mm=Math.floor(el%3600000/60000),done=el>=goal,end=new Date(f.start+goal);
+  return `<div class="card"><div class="row sp"><h3>Fasten ${done?'geschafft! 🎉':''}</h3><button class="btn" data-act="fastStop">${done?'Beenden':'Stopp'}</button></div><div class="mac"><div class="row sp small"><b>${hh} Std ${mm} Min</b><span class="mute">Ziel ${f.h||16} Std · bis ${end.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</span></div><div class="bar"><i style="width:${fr*100}%;background:${done?'var(--ok)':'var(--acc)'}"></i></div></div></div>`;
+}
+function weekCard(){
+  const pl=curPlan(),days=[];for(let i=6;i>=0;i--){const k=addDays(dk(),-i),d=peekDay(k);days.push({k,t:d?totals(d):{kcal:0,p:0,c:0,f:0},w:d?d.water||0:0,b:d?burned(d):0,has:hasFood(d)})}
+  const mx=Math.max(pl.kcal*1.3,...days.map(d=>d.t.kcal)),logged=days.filter(d=>d.has),avg=logged.length?logged.reduce((s,d)=>s+d.t.kcal,0)/logged.length:0;
+  const inGoal=logged.filter(d=>Math.abs(d.t.kcal-pl.kcal)<=pl.kcal*0.1||d.t.kcal<=pl.kcal).length,wd=days.filter(d=>d.w>=pl.water).length;
+  return `<div class="card"><h3>Diese Woche</h3><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:140px;margin:12px 0 4px;position:relative">
+  <div style="position:absolute;left:0;right:0;bottom:${pl.kcal/mx*120+18}px;border-top:2px dashed var(--ok);opacity:.7"></div>
+  ${days.map(d=>`<div style="text-align:center"><div style="height:${Math.max(3,d.t.kcal/mx*120)}px;border-radius:8px 8px 4px 4px;background:${d.t.kcal>pl.kcal*1.1?'#ff9f1c':'var(--acc)'};opacity:${d.has?1:.25}"></div><div class="small mute" style="font-size:12px">${parseDk(d.k).toLocaleDateString('de-DE',{weekday:'short'}).slice(0,2)}</div></div>`).join('')}</div>
+  <div class="stat" style="margin-top:8px"><div><div class="num">${fmt(avg,0)}</div><div class="small mute">Ø kcal</div></div><div><div class="num">${inGoal}/${logged.length||0}</div><div class="small mute">Tage im Ziel</div></div><div><div class="num">${wd}/7</div><div class="small mute">Wasserziel</div></div></div>
+  <p class="small mute" style="margin:8px 0 0">Gestrichelt: dein Ziel (${fmt(pl.kcal,0)} kcal). Bewegung diese Woche: ${fmt(days.reduce((s,d)=>s+d.b,0),0)} kcal.</p></div>`;
+}
+function nutriSheet(){
+  const d=getDay(st.day),t=totals(d),pl=curPlan(),kc=t.p*4+t.c*4+t.f*9||1;
+  openSheet(`<h2>Nährstoffe</h2><div class="card stat"><div><div class="num" style="color:#ff7aa2">${r0(t.p*4/kc*100)} %</div><div class="small mute">Eiweiß</div></div><div><div class="num" style="color:#e0a400">${r0(t.c*4/kc*100)} %</div><div class="small mute">Kohlenh.</div></div><div><div class="num" style="color:#3fa0d0">${r0(t.f*9/kc*100)} %</div><div class="small mute">Fett</div></div></div>
+  <table style="width:100%;border-collapse:collapse;font-size:15px"><tr class="mute small"><td></td><td>kcal</td><td>E</td><td>KH</td><td>F</td></tr>${MEALS.map(([k,n])=>{const m=d.meals[k].reduce((s,e)=>({kcal:s.kcal+(e.kcal||0),p:s.p+(e.p||0),c:s.c+(e.c||0),f:s.f+(e.f||0)}),{kcal:0,p:0,c:0,f:0});return `<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0"><b>${n}</b></td><td>${r0(m.kcal)}</td><td>${r0(m.p)}</td><td>${r0(m.c)}</td><td>${r0(m.f)}</td></tr>`}).join('')}<tr style="border-top:2px solid var(--line)"><td style="padding:8px 0"><b>Gesamt</b></td><td><b>${r0(t.kcal)}</b></td><td>${r0(t.p)}</td><td>${r0(t.c)}</td><td>${r0(t.f)}</td></tr><tr class="mute"><td style="padding:4px 0">Ziel</td><td>${pl.kcal}</td><td>${pl.p}</td><td>${pl.c}</td><td>${pl.f}</td></tr></table>
+  <p class="small mute">Gramm. Richtwert: etwa 25–35 % Eiweiß, 40–50 % Kohlenhydrate, 25–35 % Fett. Alles nur Schätzungen, kein Grund für Stress.</p>`);
+}
+function mealMenu(m){
+  st.mm=m;const d=getDay(st.day),sum=d.meals[m].reduce((s,e)=>s+(e.kcal||0),0);
+  openSheet(`<h2>${MEALN[m]}</h2><p class="mute">${d.meals[m].length} Einträge · ${fmt(sum,0)} kcal</p><button class="big" data-act="favSave">⭐ Als Lieblingsmahlzeit speichern</button><button class="big ghost" style="margin-top:10px" data-act="mealCopyTo">In andere Mahlzeit / morgen kopieren</button><button class="big ghost" style="margin-top:10px" data-act="mealClear">${ic('trash')} Alle löschen</button>`);
+}
+function copyEntries(list,meal,k){const d=getDay(k);list.forEach(e=>d.meals[meal].push({...e,id:uid(),t:Date.now()}));saveDay(k)}
+
 /* ---------- Rezepte ---------- */
 function recipeSheet(r){
   st.add={meal:r.meals.includes(defMeal())?defMeal():r.meals[0]||defMeal(),recipe:r,por:1};
@@ -1491,6 +1524,18 @@ const A={
   petOk:()=>{const old=prof().buddy;prof().buddy=st.petB;save('profile');closeSheet();render();toast('Dein neuer Buddy!','Rückgängig',()=>{prof().buddy=old;save('profile');render()})},
   healthPaste:async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){healthSheet();setTimeout(()=>toast('Einfügen ging nicht. Trag den Wert unten ein.'),300);return}const v=parseWater(t);if(!isFinite(v)){toast('In der Zwischenablage ist keine Wassermenge. Erst den Kurzbefehl ausführen.');return}if(applyHealthWater(v))closeSheet()},
   healthManual:()=>{const v=num($('#hwIn').value,NaN);if(applyHealthWater(v,'deiner Eingabe'))closeSheet()},
+  nutri:()=>nutriSheet(),
+  mealMenu:b=>mealMenu(b.dataset.m),
+  copyYest:b=>{const m=b.dataset.m,y=peekDay(addDays(st.day,-1));if(!y)return;copyEntries(y.meals[m],m,st.day);render();toast(`${MEALN[m]} von gestern übernommen.`,'Rückgängig',()=>{getDay(st.day).meals[m].splice(-y.meals[m].length);saveDay(st.day);render()})},
+  favSave:()=>{const m=st.mm,d=getDay(st.day),pr=products();pr.favs=pr.favs||[];const items=d.meals[m].map(({name,kcal,p,c,f,amt})=>({name,kcal,p,c,f,amt}));const name=items.map(x=>x.name).join(' + ').slice(0,60);pr.favs.unshift({name,items});pr.favs=pr.favs.slice(0,20);save('products');closeSheet();toast('⭐ Gespeichert! Du findest sie beim Eintragen ganz oben.')},
+  favAdd:b=>{const f=(products().favs||[])[+b.dataset.i];if(!f)return;const meal=st.add.meal;copyEntries(f.items,meal,st.day);closeSheet();st.buddyI++;render();toast(`${f.name} eingetragen!`)},
+  mealCopyTo:()=>{openSheet(`<h2>Wohin kopieren?</h2><p class="mute">${MEALN[st.mm]}</p><label class="f">Heute in</label><div class="seg">${MEALS.map(([k,n])=>`<button data-act="mealCopyDo" data-m="${k}" data-n="0">${n}</button>`).join('')}</div><label class="f">Morgen in</label><div class="seg">${MEALS.map(([k,n])=>`<button data-act="mealCopyDo" data-m="${k}" data-n="1">${n}</button>`).join('')}</div>`)},
+  mealCopyDo:b=>{const src=getDay(st.day).meals[st.mm].slice(),k=addDays(st.day,+b.dataset.n);copyEntries(src,b.dataset.m,k);closeSheet();render();toast(`Kopiert nach ${MEALN[b.dataset.m]}${+b.dataset.n?' (morgen)':''}.`)},
+  mealClear:()=>{const k=st.day,m=st.mm,d=getDay(k),old=d.meals[m];d.meals[m]=[];saveDay(k);closeSheet();render();toast('Gelöscht.','Rückgängig',()=>{getDay(k).meals[m]=old;saveDay(k);render()})},
+  fastTog:()=>{const p=prof();p.fast=p.fast||{h:16};p.fast.on=!p.fast.on;save('profile');render()},
+  fastH:b=>{prof().fast.h=+b.dataset.h;save('profile');render()},
+  fastGo:()=>{prof().fast.start=Date.now();save('profile');render();toast('Fasten gestartet. Du schaffst das!')},
+  fastStop:()=>{const f=prof().fast,h=(Date.now()-f.start)/3600000;f.start=0;f.last=r0(h*10)/10;save('profile');render();toast(h>=(f.h||16)?`${fmt(h)} Stunden gefastet. Wow!`:`${fmt(h)} Stunden. Jede Stunde zählt!`)},
   sportAdd:()=>{const p=prof();p.sportAdd=!p.sportAdd;save('profile');render()},
   micGo:()=>micGo(),
   voiceGo:()=>voiceGo(),
@@ -1568,6 +1613,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='fBackup'&&t.f
 
 /* Erinnerungen, solange die App offen ist */
 let lastNudge=Date.now();
+setInterval(()=>{const pp=prof();if(pp&&pp.fast&&pp.fast.on&&pp.fast.start&&st.tab==='heute'&&!sheetOpen()&&!st.ob&&document.activeElement.tagName!=='TEXTAREA')render()},60000);
 setInterval(()=>{const p=prof();if(!p||p.reminders===false||st.ob||document.hidden)return;const d=getDay(dk()),pl=curPlan(),h=new Date().getHours();
   if(Date.now()-lastNudge>45*60000&&h>=8&&h<22&&d.water+400<pl.water*clamp((h-8)/13,0,1)){lastNudge=Date.now();toast(`${p.buddy.name}: Trink ein Glas Wasser!`,'+1 Glas',()=>A.water({dataset:{n:250}}))}},60000);
 
