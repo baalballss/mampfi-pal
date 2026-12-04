@@ -53,7 +53,7 @@ body.deco-washi .card::before{content:'';position:absolute;top:-7px;left:50%;wid
 body.deco-rand .card{border:2.5px dashed color-mix(in srgb,var(--acc) 45%,var(--line))}
 body.deco-sticker .card{border:2.5px solid var(--ink);box-shadow:4px 4px 0 var(--acc)}
 body.deco-wolke .card{border-radius:34px;box-shadow:0 8px 0 var(--soft),var(--shadow)}
-.thgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 14px}.thgrid button{border-radius:16px;padding:8px 6px;font-weight:800;font-size:13px;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:4px}.thgrid button.on{border-color:var(--acc)}.thgrid i{display:flex;gap:3px}.thgrid i b{width:14px;height:14px;border-radius:50%;display:block}
+.thgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 14px}.thgrid button{border-radius:16px;padding:8px 4px;font-weight:800;font-size:12.5px;line-height:1.2;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere;text-align:center;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:4px}.thgrid button.on{border-color:var(--acc)}.thgrid i{display:flex;gap:3px}.thgrid i b{width:14px;height:14px;border-radius:50%;display:block}
 .bgprev{width:100%;height:46px;border-radius:12px;margin-bottom:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .hscroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.hscroll::-webkit-scrollbar{display:none}
 </style>
@@ -607,8 +607,8 @@ const GRADS={keins:['Keiner'],zucker:['Zuckerwatte','#ffe3f1','#e3ecff'],sonne:[
 const DARKGR={nacht:1,dunkelrosa:1};
 const T=(w,body)=>`%3Csvg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${w}'%3E${body}%3C/svg%3E`;
 const PATS={keins:'Schlicht',punkte:'Punkte',karo:'Karo',herzen:'Herzen',sterne:'Sterne',sakura:'Sakura',wolken:'Wolken',mond:'Mond & Sterne',erdbeere:'Erdbeeren',pfoten:'Pfötchen',onigiri:'Onigiri',glitzer:'Glitzer',pilze:'Pilze',kleeblatt:'Kleeblatt',regenbogen:'Regenbögen',schleifen:'Schleifen',noten:'Noten',boba:'Bubble Tea',blasen:'Blasen',katzen:'Katzen'};
-function patCSS(k,acc){
- const a=encodeURIComponent(acc),f=`fill='${a}' fill-opacity='.14'`,s=`stroke='${a}' stroke-opacity='.2' stroke-width='2' fill='none' stroke-linecap='round'`,u=x=>`url("data:image/svg+xml,${x}")`;
+function patCSS(k,acc,al=1){
+ const a=encodeURIComponent(acc),f=`fill='${a}' fill-opacity='${(.14*al).toFixed(2)}'`,s=`stroke='${a}' stroke-opacity='${(.2*al).toFixed(2)}' stroke-width='2' fill='none' stroke-linecap='round'`,u=x=>`url("data:image/svg+xml,${x}")`;
  const P={
   herzen:[48,`%3Cpath d='M24 34s-9-5.5-9-11.5a4.6 4.6 0 0 1 9-1.4 4.6 4.6 0 0 1 9 1.4C33 28.5 24 34 24 34z' ${f}/%3E`],
   sterne:[52,`%3Cpath d='M26 14l3 7 7.5.6-5.7 4.9 1.8 7.4L26 30l-6.6 3.9 1.8-7.4-5.7-4.9L23 21z' ${f}/%3E`],
@@ -701,7 +701,7 @@ function renderToday(){
   const bar=(lab,v,g,col)=>`<div class="mac"><div class="row sp small"><b>${lab}</b><span class="mute" style="white-space:nowrap">${r0(v)} / ${g} g</span></div><div class="bar"><i style="width:${clamp(v/g*100,0,100)}%;background:${col}"></i></div></div>`;
   return `
   <div class="daynav"><button data-act="day" data-n="-1" aria-label="Vorheriger Tag">${ic('l')}</button><h2 style="font-size:22px">${esc(dl)}</h2><button data-act="day" data-n="1" aria-label="Nächster Tag" ${isToday?'disabled style="opacity:.3"':''}>${ic('r')}</button></div>
-  ${hide.buddy?'':`<div class="card hero">${stkSlot(0)}<button data-act="buddy" aria-label="Buddy antippen">${buddySVG(p.buddy,96)}</button><div><div class="bubble">${esc(msg)}</div><div class="row small mute" style="margin-top:8px;gap:14px"><span class="row" style="gap:4px">${ic('flame','width:18px;height:18px;color:#ff7a45')}${s.streak} ${s.streak===1?'Tag':'Tage'} Serie</span><span class="row" style="gap:4px">${ic('star','width:18px;height:18px;color:#f5b301')}${s.stars} Sterne</span></div></div></div>`}
+  ${hide.buddy?'':`<div class="card hero">${stkSlot(0)}<button data-act="buddy" aria-label="Buddy antippen">${buddySVG(p.buddy,96)}</button><div><div class="bubble">${esc(msg)}</div><div class="row small mute" style="margin-top:8px;gap:14px"><span class="row" style="gap:4px">${ic('flame','width:18px;height:18px;color:#ff7a45')}${s.streak} ${s.streak===1?'Tag':'Tage'} Serie</span><span class="row" style="gap:4px">${ic('star','width:18px;height:18px;color:#f5b301')}${s.stars} ${s.stars===1?'Stern':'Sterne'}</span></div></div></div>`}
   ${hide.macros?'':`<div class="card ringwrap">${stkSlot(1)}<div class="ring"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--soft)" stroke-width="16"/><circle cx="85" cy="85" r="${R}" fill="none" stroke="${left<0?'#ff9f1c':'var(--acc)'}" stroke-width="16" stroke-linecap="round" stroke-opacity="${frac>0?1:0}" stroke-dasharray="${(C*frac).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="c"><span class="num">${fmt(Math.abs(left),0)}</span><span class="small mute">${left<0?'kcal drüber':'kcal übrig'}</span><span class="small mute">${fmt(t.kcal,0)} / ${fmt(goalK,0)}</span></div></div>
   <div>${bar('Eiweiß',t.p,pl.p,'#ff7aa2')}${bar('Kohlenhydr.',t.c,pl.c,'#ffc145')}${bar('Fett',t.f,pl.f,'#6ec6f0')}</div></div>`}
   ${hide.quick?'':`<div class="quick"><button data-act="photo">${ic('cam')}Foto</button><button data-act="barcode">${ic('bar')}Barcode</button><button data-act="voice">${ic('mic')}Sprechen</button><button data-act="search">${ic('search')}Suchen</button></div>`}
@@ -733,7 +733,7 @@ function renderProgress(){
   return `<h1 style="font-size:32px;margin:6px 0 12px">Fortschritt</h1>
   <div class="card"><div class="stat"><div><div class="num">${fmt(w)}</div><div class="small mute">kg jetzt</div></div><div><div class="num">${fmt(pl.goal)}</div><div class="small mute">kg Ziel</div></div><div><div class="num">${fmt(start-w)}</div><div class="small mute">kg geschafft</div></div></div>
   <div class="fig" id="wfig" style="margin-top:12px"><svg id="wsvg"></svg></div>
-  <div class="row" style="margin-top:12px"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="Gewicht heute (kg)"><button class="btn" data-act="addWeight" style="min-height:50px">Speichern</button></div></div>
+  <div class="row" style="margin-top:12px"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="Gewicht heute (kg)"><button class="btn" data-act="addWeight" style="min-height:50px;flex:none">Speichern</button></div></div>
   <div class="card"><h3>Dein Plan</h3>
   <p style="margin:8px 0"><span class="num" style="font-size:30px">${fmt(pl.kcal,0)}</span> kcal pro Tag · ${pl.p} g Eiweiß · ${pl.c} g KH · ${pl.f} g Fett · ${fmt(pl.water/1000,2)} l Wasser</p>
   ${pl.mode==='abnehmen'?`<p>Tempo: etwa <b>${fmt(pl.rate,2)} kg pro Woche</b>. Noch ${fmt(rem)} kg, ungefähres Ziel: <b>${pl.eta.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b>.</p>`:pl.mode==='zunehmen'?`<p>Leichter Überschuss von 250 kcal, etwa 0,25 kg pro Woche.</p>`:`<p>Ziel: Gewicht halten und gut essen.</p>`}
@@ -747,7 +747,7 @@ function drawChart(){
   const svg=$('#wsvg');if(!svg)return;
   const draw=()=>{
     const W=svg.clientWidth,H=svg.clientHeight,l=weights().list.slice(-60),pl=curPlan();
-    if(l.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="15">Trag dein Gewicht ein paar Mal ein, dann siehst du hier deine Kurve.</text>`;return}
+    if(l.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2-10}" text-anchor="middle" fill="var(--mute)" font-size="15">Trag dein Gewicht ein paar Mal ein,</text><text x="${W/2}" y="${H/2+12}" text-anchor="middle" fill="var(--mute)" font-size="15">dann siehst du hier deine Kurve.</text>`;return}
     const vals=l.map(x=>x.kg).concat(pl.goal),mn=Math.min(...vals)-1,mx=Math.max(...vals)+1,pad=34;
     const X=i=>pad+(W-pad-10)*(i/(l.length-1)),Y=v=>10+(H-30)*(1-(v-mn)/(mx-mn));
     const pts=l.map((x,i)=>`${X(i).toFixed(1)},${Y(x.kg).toFixed(1)}`).join(' ');
@@ -772,7 +772,7 @@ function renderMe(){
   <div class="card" style="text-align:center;position:sticky;top:0;z-index:5;padding:10px 14px"><div id="bPrev">${buddySVG(b,120)}</div>
   <input id="bName" value="${esc(b.name)}" placeholder="Name deines Buddys" style="text-align:center;font-weight:800;margin-top:6px">
   <p class="small mute" style="margin:8px 0 0">${esc(sp.n)}${b.breed?' · '+esc(b.breed):''}</p>
-  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn" data-act="bRand">${ic('spark')} Zufall</button><button class="btn" data-act="petPhoto">${ic('cam')} Aus Haustier-Foto</button></div></div>
+  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn" data-act="bRand">${ic('spark')} Zufall</button><button class="btn" data-act="petPhoto">${ic('cam')} Haustier-Foto</button></div></div>
   ${sec('tier','Tier',`<div class="accs">${Object.entries(SP).map(([k,v])=>`<button data-act="bSp" data-k="${k}" class="${b.sp===k?'on':''}">${buddySVG({...BASE,...v.d,sp:k},52,'keins')}${esc(v.n)}</button>`).join('')}</div>`)}
   ${sp.br.length>1?sec('rasse',`Rasse <span class="small mute">(${sp.br.length})</span>`,`<input id="brq" type="search" placeholder="Rasse suchen" value="${esc(st.brq||'')}"><div id="brList" class="row wrap" style="gap:8px;margin-top:10px">${sp.br.map(([n],i)=>!brq||n.toLowerCase().includes(brq)?`<button class="chip ${b.breed===n?'on':''}" data-act="bBreed" data-i="${i}">${esc(n)}</button>`:'').join('')}</div>`):''}
   ${b.sp==='mochi'?sec('farben','Farbe',colorRow(CF[0])):`
@@ -784,7 +784,7 @@ function renderMe(){
   ${sec('design','App-Design',`<b>Theme</b><div class="thgrid">${Object.entries(THEMES).map(([k,[n,t]])=>`<button class="${(p.theme||'standard')===k?'on':''}" data-act="theme" data-k="${k}" style="background:${t.bg||'var(--soft)'};color:${t.ink||'var(--ink)'}"><i><b style="background:${t.acc||'#ff5d8f'}"></b><b style="background:${t.soft||'#fff0f3'}"></b><b style="background:${t.card||'#fff'};box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)"></b></i>${esc(n)}</button>`).join('')}</div>
    <b>Akzentfarbe</b><div class="row wrap" style="margin:8px 0 14px;gap:8px">${ACCENTS.map(([n,c])=>`<button class="sw ${p.accent===c?'on':''}" style="background:${c}" data-act="accent" data-c="${c}" aria-label="${n}"></button>`).join('')}<label class="sw" style="position:relative;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" aria-label="Eigene Farbe"><input type="color" data-ac="1" value="${col(p.accent,'#ff5d8f')}" style="position:absolute;inset:0;opacity:0;min-height:0;padding:0;border:0"></label></div>
    <b>Hell / Dunkel</b>${(THEMES[p.theme]||[])[1]&&THEMES[p.theme][1].dark?'<p class="small mute" style="margin:4px 0">Dieses Theme ist immer dunkel.</p>':''}<div class="row wrap" style="gap:8px;margin:8px 0 14px">${[['auto','Automatisch'],['hell','Hell'],['dunkel','Dunkel']].map(([v,n])=>`<button class="chip ${(p.mode||'auto')===v?'on':''}" data-act="look" data-f="mode" data-v="${v}">${n}</button>`).join('')}</div>
-   <b>Hintergrund-Motiv</b><div class="thgrid">${Object.entries(PATS).map(([v,n])=>{const pc=patCSS(v,col(p.accent,'#ff5d8f'));return `<button class="${(p.bg||'keins')===v?'on':''}" data-act="look" data-f="bg" data-v="${v}" style="background:var(--soft)"><span class="bgprev" style="background-color:var(--bg);${pc?`background-image:${pc[0].replace(/"/g,"'")};background-size:${pc[1]}`:''}"></span>${n}</button>`}).join('')}</div>
+   <b>Hintergrund-Motiv</b><div class="thgrid">${Object.entries(PATS).map(([v,n])=>{const pc=patCSS(v,col(p.accent,'#ff5d8f'),2);return `<button class="${(p.bg||'keins')===v?'on':''}" data-act="look" data-f="bg" data-v="${v}" style="background:var(--soft)"><span class="bgprev" style="background-color:var(--bg);${pc?`background-image:${pc[0].replace(/"/g,"'")};background-size:${pc[1]}`:''}"></span>${n}</button>`}).join('')}</div>
    <b>Farbverlauf</b><div class="thgrid">${Object.entries(GRADS).map(([v,g])=>`<button class="${(p.grad||'keins')===v?'on':''}" data-act="look" data-f="grad" data-v="${v}" style="background:var(--soft)"><span class="bgprev" style="background:${g[1]?`linear-gradient(165deg,${g.slice(1).join(',')})`:'var(--bg)'}"></span>${g[0]}</button>`).join('')}</div><p class="small mute" style="margin:-8px 0 12px">Helle Verläufe sieht man im Hellmodus, dunkle im Dunkelmodus.</p>
    <b>Knopf-Icons</b><div class="row wrap" style="gap:8px;margin:8px 0 14px">${[['linie','Linie'],['dick','Dick'],['pastell','Pastell'],['kawaii','Kawaii']].map(([v,n])=>`<button class="chip ${(p.icons||'linie')===v?'on':''}" data-act="look" data-f="icons" data-v="${v}">${n}</button>`).join('')}</div>
    <b>Karten-Deko</b><div class="row wrap" style="gap:8px;margin:8px 0 14px">${[['','Schlicht'],['washi','Washi-Tape'],['rand','Gestrichelt'],['sticker','Sticker-Rand'],['wolke','Wolkig']].map(([v,n])=>`<button class="chip ${(p.deco||'')===v?'on':''}" data-act="look" data-f="deco" data-v="${v}">${n}</button>`).join('')}</div>
@@ -828,7 +828,7 @@ function applyLook(){
   const F={rund:['Fredoka','Nunito'],klar:['system-ui','system-ui'],hand:['Patrick Hand','Patrick Hand'],pop:['Mochiy Pop One','Zen Maru Gothic'],maru:['Zen Maru Gothic','Zen Maru Gothic']}[p.font||'rund']||['Fredoka','Nunito'];
   R.style.setProperty('--f1',`"${F[0]}",system-ui,sans-serif`);R.style.setProperty('--f2',`"${F[1]}",system-ui,sans-serif`);
   document.body.style.zoom=String(clamp(num(p.zoom,1),1,1.3));
-  const layers=[],sizes=[],pc=patCSS(p.bg||'keins',acc);if(pc){layers.push(pc[0]);sizes.push(pc[1])}
+  const layers=[],sizes=[],pc=patCSS(p.bg||'keins',acc,dark?1.8:1);if(pc){layers.push(pc[0]);sizes.push(pc[1])}
   let gk=p.grad||'keins';if(dark&&gk!=='keins'&&!DARKGR[gk])gk='keins';if(!dark&&DARKGR[gk])gk='keins';
   const g=GRADS[gk];if(g&&g[1]){layers.push(`linear-gradient(165deg,${g.slice(1).join(',')})`);sizes.push('100% 100%')}
   document.body.style.backgroundImage=layers.join(',')||'none';document.body.style.backgroundSize=sizes.join(',')||'auto';
@@ -878,7 +878,7 @@ function obNext(){
 }
 function obDone(){
   const d=st.ob.d,old=prof();
-  const p={name:d.name||'',sex:d.sex,age:d.age,h:d.h,w:d.w,goal:d.goal,act:d.act,pace:d.pace||0.5,accent:old?old.accent:'#ff5d8f',reminders:old?old.reminders:true,
+  const p={...(old||{}),name:d.name||'',sex:d.sex,age:d.age,h:d.h,w:d.w,goal:d.goal,act:d.act,pace:d.pace||0.5,accent:old?old.accent:'#ff5d8f',reminders:old?old.reminders:true,
     buddy:{...(old?old.buddy:{...BASE,sp:'mochi',c1:'#ffb3c7'}),name:(($('#obBuddy')||{}).value||'Mochi').trim().slice(0,20)||'Mochi'},created:old?old.created:dk()};
   S.cache.profile=p;save('profile');
   const wl=weights().list,today=dk(),last=wl[wl.length-1];
@@ -1034,10 +1034,10 @@ async function askAI(prompt,blob){
 }
 const askClaude=askAI;
 function aiErr(e){const c=e&&e.code;return {
-  no_key:'Für die Foto-KI brauchst du einen kostenlosen Gemini-Schlüssel. Trag ihn unter „Buddy“ → „KI“ ein.',
+  no_key:'Für die KI brauchst du einen kostenlosen Gemini-Schlüssel. Trag ihn unter „Buddy“ → „KI“ ein.',
   bad_key:'Der Gemini-Schlüssel funktioniert nicht. Prüfe ihn unter „Buddy“ → „KI“.',
   model:'Das Gemini-Modell wurde nicht gefunden. Lass das Modell-Feld unter „Buddy“ → „KI“ leer.',
-  offline:'Die Verbindung zur KI wurde abgebrochen. Prüfe dein Internet. Hast du einen Werbeblocker, ein VPN oder iCloud Privat-Relay an? Dann schalte es testweise aus.',
+  offline:'Die Verbindung zur KI wurde abgebrochen. Prüfe dein Internet. Manche WLANs blockieren Google-KI: Probier es mit mobilen Daten. Auch Werbeblocker, VPN oder iCloud Privat-Relay können stören.',
   timeout:'Die KI hat zu lange gebraucht. Google ist gerade langsam. Versuch es gleich nochmal oder trag es manuell ein.',
   empty:'Gemini hat eine leere Antwort geschickt.',
   parse:'Gemini hat geantwortet, aber nicht im erwarteten Format.',
@@ -1146,7 +1146,7 @@ async function runAI(file,hint){
     const res=st.ai.mode==='text'?await askClaude(P_TEXT(st.ai.q,hint)):await askClaude(P_FOOD(hint),st.ai.blob);
     const items=(Array.isArray(res.items)?res.items:[]).slice(0,12).map(x=>({name:String(x.name||'Essen').slice(0,60),g:clamp(num(x.grams),0,5000),kcal:clamp(num(x.kcal),0,5000),p:clamp(num(x.p),0,500),c:clamp(num(x.c),0,800),f:clamp(num(x.f),0,500),on:true}));
     st.ai.items=items;st.ai.note=String(res.note||'').slice(0,200);aiSheet();
-  }catch(e){if(e&&e.code==='cancel')return;openSheet(`<h2>Hm …</h2><p>${esc(aiErr(e))}</p><button class="big" data-act="photo">${ic('cam')} Foto machen</button><button class="big ghost" style="margin-top:10px" data-act="search">Suchen</button>`)}
+  }catch(e){if(e&&e.code==='cancel')return;const tx=st.ai&&st.ai.mode==='text';openSheet(`<h2>Hm …</h2><p>${esc(aiErr(e))}</p>${tx?`<button class="big" data-act="aiText2">${ic('spark')} Nochmal versuchen</button><button class="big ghost" style="margin-top:10px" data-act="manual2">${ic('pen')} Selbst eintragen</button>`:`<button class="big" data-act="photo">${ic('cam')} Foto machen</button><button class="big ghost" style="margin-top:10px" data-act="search">Suchen</button>`}`)}
 }
 const P_TEXT=(q,h)=>`Gegessen/getrunken: "${String(q).replace(/"/g,"'").slice(0,160)}".${h?` Zusatz: "${h.replace(/"/g,"'")}".`:''}
 Schätze typische Portion(en) und Nährwerte (Mengen, Marken, Restaurants beachten; typische Werte in Deutschland). Gerichte ggf. in Komponenten aufteilen.
@@ -1463,6 +1463,8 @@ const A={
     const sum=on.reduce((s,x)=>s+x.kcal,0);st.ai=null;closeSheet();st.buddyI++;render();toast(`${fmt(sum,0)} kcal eingetragen. Lecker!`)},
   aiRedo:()=>{const h=$('#aiHint').value.trim();if(!h)return;if(st.ai&&st.ai.voice){st.voice={meal:st.ai.forced||null};voiceRun((st.ai.said||'')+'. Korrektur: '+h,null);return}runAI(null,h)},
   voice:()=>voiceSheet(st.add&&st.add.meal),
+  aiText2:()=>{if(st.ai&&st.ai.q)runAI(null,'')},
+  manual2:()=>{const q=st.ai&&st.ai.q;st.add={meal:(st.ai&&st.ai.meal)||defMeal()};manualSheet({name:q})},
   actAdd:()=>{st.aq='';actSheet()},
   actTab:b=>actSheet(b.dataset.k),
   acat:b=>{st.acat=b.dataset.c;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderActs()},
