@@ -929,15 +929,34 @@ function addEntry(meal,e){
 }
 /* ---------- Produktdatenbank (Open Food Facts) ---------- */
 const DB={raw:[],low:[],n:7,loading:false,failed:false};
-const parseLine=l=>{const [code,name,brand,kcal,p,c,f,serv]=l.split('|');return {id:'d'+code,code,name,brand:brand||'',kcal:+kcal||0,p:+p||0,c:+c||0,f:+f||0,por:+serv||100,per100:true}};
+const DBV='2';/* Datenbank-Version: bei neuem Datenstand erhöhen, sonst lädt iOS alte Dateien aus dem Cache */
+const parseLine=l=>{const [code,name,brand,kcal,p,c,f,serv,su,fi,sf,sa]=l.split('|');return {id:'d'+code,code,name,brand:brand||'',kcal:+kcal||0,p:+p||0,c:+c||0,f:+f||0,...xs({su,fi,sf,sa}),por:+serv||100,per100:true}};
 async function loadDB(){
   if(DB.loading)return;DB.loading=true;
   for(let i=0;i<DB.n;i++){
-    try{const r=await fetch('db/s'+i+'.csv');if(!r.ok)throw 0;const L=(await r.text()).split('\n');DB.raw.push(L);DB.low.push(L.map(x=>x.toLowerCase()))}
+    try{const r=await fetch('db/s'+i+'.csv?v='+DBV);if(!r.ok)throw 0;const L=(await r.text()).split('\n');DB.raw.push(L);DB.low.push(L.map(x=>x.toLowerCase()))}
     catch(e){DB.failed=true;break}
     const q=$('#sq');if(q&&q.value.trim().length>=2)renderSearch(q.value);else{const s=$('#dbState');if(s)s.textContent=dbStateText()}
   }
+  if(DB.raw.length===DB.n)backfillX();
 }
+/* Alte Einträge ohne Zucker usw. aus der neuen Datenbank / den Grundnahrungsmitteln nachtragen (nur wenn kcal zur Menge passen) */
+function xCands(){const out=[];for(let i=0;i<30;i++){const k=addDays(dk(),-i),d=peekDay(k);if(!d)continue;Object.values(d.meals).forEach(a=>a.forEach(e=>{if(xv(e.su)==null)out.push([k,e])}))}const pr=products();(pr.recent||[]).forEach(e=>{if(xv(e.su)==null)out.push(['recent',e])});Object.values(pr.codes||{}).forEach(e=>{if(xv(e.su)==null)out.push(['code',e])});return out}
+const gramsOf=e=>{const m=String(e.amt||'').match(/([\d.,]+)\s*g\b/);return m?num(m[1]):e.per100||e.por?100:NaN};
+function backfillX(){
+  const c=xCands();if(!c.length)return 0;const want=new Set(c.map(([,e])=>String(e.name).toLowerCase()));const per={};
+  FOODS.forEach(x=>{const n=x.name.toLowerCase();if(want.has(n))per[n]=x});
+  for(const L of DB.raw)for(const l of L){const a=l.split('|');if(a.length<9||a[8]==='')continue;const n1=a[1].toLowerCase(),n2=(a[1]+' · '+a[2]).toLowerCase();if(want.has(n1)&&!per[n1])per[n1]=parseLine(l);else if(want.has(n2)&&!per[n2])per[n2]=parseLine(l)}
+  let n=0;const touched=new Set();
+  c.forEach(([k,e])=>{const x=per[String(e.name).toLowerCase()];if(!x||xv(x.su)==null)return;
+    if(k==='code'){Object.assign(e,xs(x));n++;touched.add('products');return}
+    const g=gramsOf(e);if(!(g>0))return;const exp=x.kcal*g/100;if(exp>0&&Math.abs(exp-(e.kcal||0))/exp>0.2)return;
+    Object.assign(e,xs(x,g/100));n++;touched.add(k==='recent'?'products':mKey(k))});
+  touched.forEach(k=>save(k));if(n&&!st.ob&&!sheetOpen())render();return n;
+}
+const P_XEST=list=>`Schätze für diese Einträge den Zucker (su) und die Ballaststoffe (fi) in Gramm für die angegebene Menge. Nutze typische Werte in Deutschland.
+${list.map((e,i)=>`${i}: ${String(e.name).replace(/"/g,"'")} | ${e.amt||'1 Portion'} | ${r0(e.kcal)} kcal, ${r0(e.c)} g KH`).join('\n')}
+Nur JSON: {"items":[{"i":0,"su":12,"fi":2}]}`;
 const dbStateText=()=>DB.failed&&!DB.raw.length?'Produktdatenbank gerade nicht erreichbar.':DB.raw.length<DB.n?`Produktdatenbank lädt … ${Math.round(DB.raw.length/DB.n*100)} %`:'335.000 Produkte durchsuchbar';
 function dbSearch(q,max){
   const w=q.toLowerCase().split(/\s+/).filter(x=>x.length>0),out=[],starts=[];
@@ -947,7 +966,7 @@ function dbSearch(q,max){
 }
 async function dbCode(code){
   const key=code.slice(-1),z=code.replace(/^0+/,'');
-  try{const r=await fetch('db/b/'+key+'.csv');if(!r.ok)return null;for(const l of (await r.text()).split('\n')){if(l.slice(0,l.indexOf('|')).replace(/^0+/,'')===z)return parseLine(l)}}catch(e){}
+  try{const r=await fetch('db/b/'+key+'.csv?v='+DBV);if(!r.ok)return null;for(const l of (await r.text()).split('\n')){if(l.slice(0,l.indexOf('|')).replace(/^0+/,'')===z)return parseLine(l)}}catch(e){}
   return null;
 }
 function searchSheet(meal){
@@ -1524,6 +1543,7 @@ function nutriSheet(){
   openSheet(`<h2>Nährstoffe</h2><div class="card stat"><div><div class="num" style="color:#ff7aa2">${r0(t.p*4/kc*100)} %</div><div class="small mute">Eiweiß</div></div><div><div class="num" style="color:#e0a400">${r0(t.c*4/kc*100)} %</div><div class="small mute">Kohlenh.</div></div><div><div class="num" style="color:#3fa0d0">${r0(t.f*9/kc*100)} %</div><div class="small mute">Fett</div></div></div>
   <div class="card">${row('Eiweiß',t.p,pl.p,0)}${row('Kohlenhydrate',t.c,pl.c,0)}${row('davon Zucker',t.su,pl.su,t.miss.su,1)}${row('Fett',t.f,pl.f,0)}${row('davon gesättigt',t.sf,pl.sf,t.miss.sf,1)}${row('Ballaststoffe',t.fi,pl.fi,t.miss.fi)}${row('Salz',t.sa,pl.sa,t.miss.sa,1)}</div>
   <table style="width:100%;border-collapse:collapse;font-size:14px"><tr class="mute small"><td></td><td>kcal</td><td>E</td><td>KH</td><td>Zu</td><td>F</td><td>Ba</td></tr>${MEALS.map(([k,n])=>{const m=totals({meals:{x:d.meals[k]}});return `<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0"><b>${n}</b></td>${[m.kcal,m.p,m.c,m.su,m.f,m.fi].map(cell).join('')}</tr>`}).join('')}<tr style="border-top:2px solid var(--line)"><td style="padding:8px 0"><b>Gesamt</b></td>${[t.kcal,t.p,t.c,t.su,t.f,t.fi].map(cell).join('')}</tr></table>
+  ${t.miss.su?`<button class="big ghost" style="margin:10px 0" data-act="xEst">${ic('spark')} Fehlende Zuckerwerte schätzen lassen (${t.miss.su})</button>`:''}
   <p class="small mute">E = Eiweiß, KH = Kohlenhydrate, Zu = Zucker, F = Fett, Ba = Ballaststoffe (Gramm). Zucker-Limit: ${pl.su} g (ca. 10 % deiner Kalorien, einstellbar unter Buddy → Aussehen & Einstellungen → Profil). Ballaststoffe: mind. 30 g. Salz: max. 6 g. Alles Schätzungen, kein Grund für Stress.</p>`);
 }
 function mealMenu(m){
@@ -1831,6 +1851,9 @@ const A={
   healthPaste:async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){healthSheet();setTimeout(()=>toast('Einfügen ging nicht. Trag den Wert unten ein.'),300);return}const v=parseWater(t);if(!isFinite(v)){toast('In der Zwischenablage ist keine Wassermenge. Erst den Kurzbefehl ausführen.');return}if(applyHealthWater(v))closeSheet()},
   healthManual:()=>{const v=num($('#hwIn').value,NaN);if(applyHealthWater(v,'deiner Eingabe'))closeSheet()},
   nutri:()=>nutriSheet(),
+  xEst:async b=>{const d=getDay(st.day),list=Object.values(d.meals).flat().filter(e=>xv(e.su)==null).slice(0,25);if(!list.length)return;b.disabled=true;b.textContent='Ich schätze …';
+    try{const r=await askAI(P_XEST(list));(r.items||[]).forEach(x=>{const e=list[+x.i];if(!e)return;const su=xv(x.su),fi=xv(x.fi);if(su!=null)e.su=r0(clamp(su,0,e.c||su)*10)/10;if(fi!=null&&xv(e.fi)==null)e.fi=r0(fi*10)/10;e.xest=1});saveDay(st.day);nutriSheet();render();toast('Zuckerwerte geschätzt!')}
+    catch(e){if(e&&e.code==='cancel')return;b.disabled=false;b.textContent=aiErr(e)}},
   mealMenu:b=>mealMenu(b.dataset.m),
   copyYest:b=>{const m=b.dataset.m,y=peekDay(addDays(st.day,-1));if(!y)return;copyEntries(y.meals[m],m,st.day);render();toast(`${MEALN[m]} von gestern übernommen.`,'Rückgängig',()=>{getDay(st.day).meals[m].splice(-y.meals[m].length);saveDay(st.day);render()})},
   favSave:()=>{const m=st.mm,d=getDay(st.day),pr=products();pr.favs=pr.favs||[];const items=d.meals[m].map(e=>({name:e.name,kcal:e.kcal,p:e.p,c:e.c,f:e.f,...xs(e),amt:e.amt}));const name=items.map(x=>x.name).join(' + ').slice(0,60);pr.favs.unshift({name,items});pr.favs=pr.favs.slice(0,20);save('products');closeSheet();toast('⭐ Gespeichert! Du findest sie beim Eintragen ganz oben.')},
@@ -1929,7 +1952,8 @@ setInterval(()=>{const p=prof();if(!p||p.reminders===false||st.ob||document.hidd
 
 (async()=>{try{const q=new URLSearchParams(location.search).get('icon');if(q){const o=b64u.dec(q);const u=await iconPNG(o.c,{...BASE,...(o.b||{})},180);LS.set('icon',u)}}catch(e){}setIconLinks(LS.get('icon'))})();
 const afterLoad=()=>{const q=new URLSearchParams(location.search),w=q.get('water');if(w!=null&&prof()){applyHealthWater(parseWater(w));q.delete('water');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}catch(e){}}};
-initStore().then(()=>{render();afterLoad();healthSync()},()=>{loadLocal();render();afterLoad();healthSync()});
+const xStart=()=>{try{if(prof()&&xCands().length)setTimeout(()=>{if(!DB.raw.length)loadDB();else backfillX()},2500)}catch(e){}};
+initStore().then(()=>{render();afterLoad();healthSync();xStart()},()=>{loadLocal();render();afterLoad();healthSync();xStart()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&prof()&&hsTopic()&&Date.now()-((prof().hsync||{}).last||0)>60000)healthSync()});
 setInterval(()=>{if(!document.hidden&&prof()&&hsTopic())healthSync()},300000);
 }
