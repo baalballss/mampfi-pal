@@ -282,7 +282,7 @@ async function cap(name){
   if(!(window.claude&&window.claude.use)) return null;
   try{return await Promise.race([window.claude.use(name),sleep(11000).then(()=>null)])}catch(e){return null}
 }
-function loadLocal(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('kb:')&&!(k.slice(3) in S.cache))S.cache[k.slice(3)]=JSON.parse(localStorage.getItem(k))}}catch(e){}}
+function loadLocal(){let n=0;try{n=localStorage.length}catch(e){return}for(let i=0;i<n;i++){try{const k=localStorage.key(i);if(!k||!k.startsWith('kb:'))continue;const key=k.slice(3);if(!/^(profile|weights|products|myrecipes|log-\d{4}-\d{2})$/.test(key)||key in S.cache)continue;const v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')S.cache[key]=v}catch(e){}}}
 async function initStore(){
   const [db,user]=await Promise.all([cap('db'),cap('user')]);
   if(db&&user){try{const id=await user.id();if(id){S.db=db;S.uid=id}}catch(e){}}
@@ -836,14 +836,15 @@ function parseJ(t){if(typeof t!=='string')return t;const a=t.indexOf('{'),b=t.la
 const LS={get:k=>{try{return localStorage.getItem('kb:'+k)||''}catch(e){return ''}},set:(k,v)=>{try{v?localStorage.setItem('kb:'+k,v):localStorage.removeItem('kb:'+k)}catch(e){}}};
 const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)});
 async function askGemini(prompt,blob){
-  const key=LS.get('gkey').replace(/[^A-Za-z0-9_-]/g,'');if(!key)throw {code:'no_key'};
+  const key=LS.get('gkey').replace(/[^A-Za-z0-9_.-]/g,'');if(!key)throw {code:'no_key'};
   const parts=[{text:prompt}];if(blob)parts.push({inline_data:{mime_type:'image/jpeg',data:await blobB64(blob)}});
-  const models=[...new Set([LS.get('gmodel')||'gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'])];let last={code:'unavailable'};
+  const models=[...new Set([LS.get('gmodel')||'gemini-flash-latest','gemini-3-flash-preview','gemini-flash-lite-latest','gemini-2.5-flash'])];let last={code:'unavailable'};
   for(const m of models){
     let r;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),60000);try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0.3}}),signal:ac.signal})}catch(e){clearTimeout(to);throw {code:e&&e.name==='AbortError'?'timeout':'offline',msg:String(e&&e.message||e)}}clearTimeout(to);
     if(r.status===404){last={code:'model'};continue}
-    if(r.status===429)throw {code:'rate_limited'};
-    if(r.status===400||r.status===401||r.status===403){let t='';try{t=(await r.json()).error.message}catch(e){}if(/model/i.test(t)&&!/key/i.test(t)){last={code:'model'};continue}throw {code:'bad_key'}}
+    if(r.status===400||r.status===401||r.status===403||r.status===429){let t='';try{const er=(await r.json()).error||{};t=(er.message||'')+' '+JSON.stringify(er.details||'')}catch(e){}
+      if(/limit: ?0|not found|not supported|model/i.test(t)&&!/API key not valid/i.test(t)){last={code:'model',msg:t.slice(0,160)};continue}
+      if(r.status===429)throw {code:'rate_limited',msg:t.slice(0,160)};throw {code:'bad_key',msg:t.slice(0,160)}}
     if(!r.ok)throw {code:'unavailable'};
     const j=await r.json(),t=(((j.candidates||[])[0]||{}).content||{}).parts;return parseJ((t||[]).map(p=>p.text||'').join(''));
   }
@@ -1056,9 +1057,9 @@ const A={
   bSw:b=>{prof().buddy[b.dataset.f]=b.dataset.c;save('profile');render()},
   bAuto:b=>{prof().buddy[b.dataset.f]='';save('profile');render()},
   bRand:()=>{randomBuddy();render()},
-  gSave:()=>{LS.set('gkey',$('#gKey').value.replace(/[^A-Za-z0-9_-]/g,''));LS.set('gmodel',$('#gModel').value.trim());toast('Gespeichert.');render()},
+  gSave:()=>{LS.set('gkey',$('#gKey').value.replace(/[^A-Za-z0-9_.-]/g,''));LS.set('gmodel',$('#gModel').value.trim());toast('Gespeichert.');render()},
   gDel:()=>{LS.set('gkey','');render()},
-  gTest:async()=>{const k=$('#gKey').value.replace(/[^A-Za-z0-9_-]/g,'');$('#gKey').value=k;LS.set('gkey',k);LS.set('gmodel',$('#gModel').value.trim());if(!/^AIza[0-9A-Za-z_-]{30,}$/.test(k)){$('#gMsg').textContent='Der Schlüssel sieht unvollständig aus. Er beginnt mit „AIza“ und ist ca. 39 Zeichen lang. Kopiere ihn nochmal komplett.';return}$('#gMsg').textContent='Teste … (bis zu 30 Sekunden)';try{const r=await askGemini('Antworte nur mit JSON: {"ok":true}');$('#gMsg').textContent=r&&r.ok?'Funktioniert!':'Antwort erhalten.'}catch(e){$('#gMsg').textContent=aiErr(e)+(e&&e.msg?' ('+e.msg+')':'')}},
+  gTest:async()=>{const k=$('#gKey').value.replace(/[^A-Za-z0-9_.-]/g,'');$('#gKey').value=k;LS.set('gkey',k);LS.set('gmodel',$('#gModel').value.trim());if(!/^(AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_.-]{20,})$/.test(k)){$('#gMsg').textContent='Der Schlüssel sieht unvollständig aus. Er beginnt mit „AQ.“ (oder „AIza“). Kopiere ihn nochmal komplett aus AI Studio.';return}$('#gMsg').textContent='Teste … (bis zu 30 Sekunden)';try{const r=await askGemini('Antworte nur mit JSON: {"ok":true}');$('#gMsg').textContent=r&&r.ok?'Funktioniert!':'Antwort erhalten.'}catch(e){$('#gMsg').textContent=aiErr(e)+(e&&e.msg?' ('+e.msg+')':'')}},
   bkCopy:async()=>{try{await navigator.clipboard.writeText(backupJSON());toast('Sicherung kopiert. Füge sie z. B. in Notizen ein.')}catch(e){openSheet(`<h2>Sicherung</h2><p class="small mute">Markiere den Text und kopiere ihn.</p><textarea readonly style="min-height:200px">${esc(backupJSON())}</textarea>`)}},
   bkFile:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupJSON()],{type:'application/json'}));a.download='kalorien-buddy-sicherung-'+dk()+'.json';document.body.appendChild(a);a.click();a.remove()},
   bkPaste:()=>openSheet(`<h2>Sicherung einfügen</h2><p class="small mute">Achtung: Das überschreibt die Daten auf diesem Gerät.</p><textarea id="bkIn" style="min-height:160px" placeholder="Sicherung hier einfügen"></textarea>${IN_CLAUDE?'':'<input type="file" id="fBackup" accept="application/json,.json" style="margin-top:10px">'}<button class="big" style="margin-top:10px" data-act="bkDo">Wiederherstellen</button>`),
