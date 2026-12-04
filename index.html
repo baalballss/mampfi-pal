@@ -707,11 +707,11 @@ function renderToday(){
   <button data-act="nutri" style="text-align:left;width:100%" aria-label="Nährstoff-Details">${bar('Eiweiß',t.p,pl.p,'#ff7aa2')}${bar('Kohlenhydr.',t.c,pl.c,'#ffc145')}${bar('Fett',t.f,pl.f,'#6ec6f0')}<span class="small mute">Details ›</span></button></div>`}
   ${p.fast&&p.fast.on?fastCard(p):''}
   ${hide.quick?'':`<div class="quick"><button data-act="photo">${ic('cam')}Foto</button><button data-act="barcode">${ic('bar')}Barcode</button><button data-act="voice">${ic('mic')}Sprechen</button><button data-act="search">${ic('search')}Suchen</button></div>`}
-  ${hide.water?'':`<div class="card"><div class="row sp"><h3>Wasser</h3><span class="row" style="gap:6px"><span class="mute small">${fmt(d.water/1000,2)} / ${fmt(pl.water/1000,2)} l</span><button class="btn" style="min-height:36px;padding:0 10px" data-act="healthInfo" aria-label="Wasserflasche verbinden">${p.health?'⚙︎':'Flasche?'}</button></span></div>
+  ${hide.water?'':`<div class="card"><div class="row sp"><h3>Wasser</h3><span class="row" style="gap:6px"><span class="mute small">${fmt(d.water/1000,2)} / ${fmt(pl.water/1000,2)} l</span><button class="btn" style="min-height:36px;padding:0 10px" data-act="${p.hsync&&p.hsync.topic?'hsSetup':'healthInfo'}" aria-label="Wasserflasche verbinden">${p.health||(p.hsync&&p.hsync.topic)?'⚙︎':'Flasche?'}</button></span></div>
    <div class="cups">${Array.from({length:Math.max(cups,full)},(_,i)=>`<button class="cup ${i<full?'full':''}" data-act="cup" data-i="${i}" aria-label="Glas ${i+1}"></button>`).join('')}</div>
-   ${p.health?`<button class="btn" data-act="healthPaste" style="width:100%;justify-content:center;margin-bottom:8px">💧 Aus Health einfügen</button>`:''}<div class="row"><button class="btn" data-act="water" data-n="-250">${ic('minus')}</button><button class="btn" data-act="water" data-n="250" style="flex:1;justify-content:center">${ic('plus')} 1 Glas</button><button class="btn" data-act="water" data-n="500">+500</button></div></div>`}
+   ${p.hsync&&p.hsync.topic?`<p class="small mute" style="margin:0 0 8px">⚡ Automatisch aus Apple Health${d.waterSrc==='health'?' · übernommen':''}</p>`:p.health?`<button class="btn" data-act="healthPaste" style="width:100%;justify-content:center;margin-bottom:8px">💧 Aus Health einfügen</button>`:''}<div class="row"><button class="btn" data-act="water" data-n="-250">${ic('minus')}</button><button class="btn" data-act="water" data-n="250" style="flex:1;justify-content:center">${ic('plus')} 1 Glas</button><button class="btn" data-act="water" data-n="500">+500</button></div></div>`}
   <div class="card">${stkSlot(2)}${MEALS.map(([mk,mn])=>{const a=d.meals[mk];const sum=a.reduce((x,e)=>x+(e.kcal||0),0);return `<div class="meal"><div class="row sp"><h3 style="font-size:19px">${mn}</h3><div class="row"><span class="mute small">${fmt(sum,0)} kcal</span>${a.length?`<button class="btn" style="padding:0 10px" data-act="mealMenu" data-m="${mk}" aria-label="${mn} Optionen">⋯</button>`:''}<button class="btn" data-act="addMeal" data-m="${mk}" aria-label="${mn} hinzufügen">${ic('plus')}</button></div></div>${!a.length&&yd&&yd.meals[mk]&&yd.meals[mk].length?`<button class="chip" style="margin-top:6px;min-height:36px;font-size:14px" data-act="copyYest" data-m="${mk}">↺ Wie gestern (${fmt(yd.meals[mk].reduce((x,e)=>x+(e.kcal||0),0),0)} kcal)</button>`:''}${a.map(e=>`<button class="entry" data-act="entry" data-m="${mk}" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b>${e.amt?` <span class="mute small">${esc(e.amt)}</span>`:''}</span><span class="mute">${fmt(e.kcal,0)}</span></button>`).join('')}</div>`}).join('')}</div>
-  ${hide.sport?'':`<div class="card"><div class="row sp"><h3>Bewegung</h3><div class="row"><span class="mute small">${burn?'🔥 '+fmt(burn,0)+' kcal':''}</span><button class="btn" data-act="actAdd" aria-label="Bewegung hinzufügen">${ic('plus')}</button></div></div>${dayActs(d).map(a=>`<button class="entry" data-act="actEntry" data-id="${esc(a.id)}"><span><b>${esc(a.name)}</b> <span class="mute small">${a.min} Min</span></span><span class="mute">−${fmt(a.kcal,0)}</span></button>`).join('')||'<p class="small mute" style="margin:6px 0 0">Spazieren, Gym, Tanzen … jede Bewegung zählt!</p>'}${burn&&!p.sportAdd?'<p class="small mute" style="margin:6px 0 0">Wird nicht zum Ziel addiert (einstellbar unter Buddy → App-Design).</p>':''}</div>`}
+  ${hide.sport?'':`<div class="card"><div class="row sp"><h3>Bewegung</h3><div class="row"><span class="mute small">${burn?'🔥 '+fmt(burn,0)+' kcal':''}</span><button class="btn" data-act="actAdd" aria-label="Bewegung hinzufügen">${ic('plus')}</button></div></div>${(d.steps?`<div class="entry" style="background:var(--soft)"><span><b>👣 ${fmt(d.steps,0)} Schritte</b> <span class="mute small">Apple Health</span></span><span class="mute small">≈ ${fmt(d.steps*latestWeight()*0.0005,0)} kcal</span></div>`:'')+dayActs(d).map(a=>`<button class="entry" data-act="actEntry" data-id="${esc(a.id)}"><span><b>${esc(a.name)}</b> <span class="mute small">${a.min} Min</span></span><span class="mute">−${fmt(a.kcal,0)}</span></button>`).join('')||(d.steps?'':'<p class="small mute" style="margin:6px 0 0">Spazieren, Gym, Tanzen … jede Bewegung zählt!</p>')}${burn&&!p.sportAdd?'<p class="small mute" style="margin:6px 0 0">Wird nicht zum Ziel addiert (einstellbar unter Buddy → App-Design).</p>':''}</div>`}
   ${hide.diary?'':`<div class="card">${stkSlot(3)}<h3>Wie geht's dir?</h3><div class="moods" style="margin:10px 0">${[0,1,2,3,4].map(i=>`<button data-act="mood" data-i="${i}" class="${d.mood===i?'on':''}" aria-label="Stimmung ${i+1}">${face(i)}</button>`).join('')}</div><textarea id="note" placeholder="Kurze Notiz für dein Tagebuch (optional)">${esc(d.note)}</textarea></div>`}`;
 }
 
@@ -1368,9 +1368,63 @@ function applyHealthWater(v,src){
   d.water=nv;d.waterSrc='health';saveDay(k);const p=prof();if(p&&!p.health){p.health=1;save('profile')}
   st.day=k;render();toast(`💧 ${fmt(nv/1000,2)} l aus ${src||'Apple Health'} übernommen!`);return true;
 }
+/* ---------- Automatisch: Kurzbefehl-Automation -> ntfy.sh -> Buddy ---------- */
+const NTFY='https://ntfy.sh/';
+const hsTopic=()=>{const p=prof();return p&&p.hsync&&/^[A-Za-z0-9_-]{16,64}$/.test(p.hsync.topic||'')?p.hsync.topic:''};
+function parseSteps(v){let s=String(v??'').trim();if(/[.,]\d{1,2}$/.test(s)&&!/[.,]\d{3}$/.test(s))s=s.replace(/[.,]\d{1,2}$/,'');s=s.replace(/\D/g,'');const n=parseInt(s,10);return isFinite(n)?n:NaN}
+let hsBusy=false;
+async function healthSync(manual){
+  const t=hsTopic();if(!t||hsBusy)return null;hsBusy=true;
+  try{
+    const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
+    let r;try{r=await fetch(NTFY+t+'/json?poll=1&since=12h',{signal:ac.signal,cache:'no-store'})}finally{clearTimeout(to)}
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const msgs=(await r.text()).split('\n').map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message'&&m.message);
+    const today=dk();let found=null;
+    for(const m of msgs.reverse()){if(dk(new Date(m.time*1000))!==today)continue;let o=null;try{o=JSON.parse(m.message)}catch(e){o={w:m.message}}if(o&&typeof o==='object'){found={...o,time:m.time};break}}
+    const p=prof();p.hsync.last=Date.now();
+    if(!found){save('profile');if(manual)toast('Heute kam noch nichts von Apple Health an. Lass den Kurzbefehl einmal laufen.');return {none:true}}
+    const d=getDay(today);let ch=false;
+    const w=found.w!=null?parseWater(found.w):NaN;if(isFinite(w)&&w>=0&&w<=15000){const nv=Math.round(w/10)*10;if(nv>(d.water||0)){d.water=nv;d.waterSrc='health';ch=true}}
+    const s=found.s!=null?parseSteps(found.s):NaN;if(isFinite(s)&&s>=0&&s<200000&&s>(d.steps||0)){d.steps=s;ch=true}
+    const k=found.k!=null?num(String(found.k).replace(',','.'),NaN):NaN;if(isFinite(k)&&k>=0&&k<10000&&r0(k)>(d.akcal||0)){d.akcal=r0(k);ch=true}
+    p.hsync.got=found.time;save('profile');if(ch){saveDay(today);if(!st.ob&&!sheetOpen())render()}
+    if(manual)toast(ch?'Apple-Health-Werte übernommen!':'Alles schon aktuell.');
+    return found;
+  }catch(e){if(manual)toast('Abrufen ging nicht: '+(e&&e.name==='AbortError'?'keine Antwort':'Verbindung blockiert (WLAN?)'));return null}
+  finally{hsBusy=false}
+}
+async function hsTestSend(){
+  const t=hsTopic();if(!t)return;const el=$('#hsMsg');if(el)el.textContent='Sende Testwert …';
+  try{const d=getDay(dk());const r=await fetch(NTFY+t,{method:'POST',body:JSON.stringify({w:d.water||0,s:d.steps||0,test:1})});if(!r.ok)throw new Error('HTTP '+r.status);
+    const got=await healthSync(false);if(el)el.textContent=got&&!got.none?'✅ Verbindung klappt! Jetzt den Kurzbefehl bauen.':'Senden ging, Abrufen nicht. Versuch es mit mobilen Daten.'}
+  catch(e){if(el)el.textContent='❌ Keine Verbindung zu ntfy.sh. Probier es mit mobilen Daten statt WLAN.'}
+}
+function healthAutoSheet(){
+  const p=prof();if(!hsTopic()){p.hsync={topic:'buddy-'+[...crypto.getRandomValues(new Uint8Array(18))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('')};save('profile')}
+  const url=NTFY+hsTopic(),last=p.hsync.got?new Date(p.hsync.got*1000).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'}):'noch nie';
+  openSheet(`<h2>Apple Health automatisch</h2><p class="small">Eine <b>Kurzbefehl-Automation</b> schickt Wasser und Schritte von selbst an einen kleinen Online-Speicher (ntfy.sh). Buddy holt sie beim Öffnen automatisch ab.</p>
+  <p class="small mute">Datenschutz: Dort liegen nur Zahlen (Wasser, Schritte) unter deiner geheimen Adresse unten, ohne Namen, 12 Stunden lang. Gib die Adresse niemandem.</p>
+  <label class="f">Deine geheime Adresse</label><textarea readonly id="hsUrl" style="min-height:64px;font-size:15px">${esc(url)}</textarea>
+  <div class="row" style="margin-top:8px"><button class="btn" data-act="hsCopy">Adresse kopieren</button><button class="btn" data-act="hsTest">Test senden</button></div><p class="small" id="hsMsg" style="min-height:22px;font-weight:700"></p>
+  <h3 style="margin-top:12px">1. Kurzbefehl „Buddy Sync“ bauen</h3><ol class="small" style="padding-left:20px">
+  <li>Kurzbefehle → <b>+</b>. Aktion <b>„Health-Messungen suchen“</b>: Typ <b>Wasser</b>, Startdatum <b>ist heute</b>, Einheit <b>ml</b>.</li>
+  <li>Aktion <b>„Statistik berechnen“</b> → <b>Summe</b>.</li>
+  <li>Nochmal <b>„Health-Messungen suchen“</b>: Typ <b>Schritte</b>, Startdatum <b>ist heute</b>.</li>
+  <li>Nochmal <b>„Statistik berechnen“</b> → <b>Summe</b>.</li>
+  <li>Aktion <b>„Inhalte von URL abrufen“</b>. Als URL deine geheime Adresse einfügen. Auf den Pfeil/„Mehr anzeigen“ tippen: Methode <b>POST</b>, Anfragetext <b>JSON</b>.</li>
+  <li>„Neues Feld hinzufügen“ → <b>Zahl</b>: Schlüssel <b>w</b>, Wert = erste „Statistik“ (Wasser). Noch ein Feld <b>Zahl</b>: Schlüssel <b>s</b>, Wert = zweite „Statistik“ (Schritte). (Variable wählen: Wert-Feld antippen → „Variable auswählen“ → auf die richtige Aktion tippen.)</li>
+  <li>Auf ▶️ tippen. Dann hier „Jetzt abrufen“ – Wasser und Schritte sollten erscheinen.</li></ol>
+  <h3 style="margin-top:12px">2. Automatisch machen</h3><ol class="small" style="padding-left:20px">
+  <li>Kurzbefehle → <b>Automation</b> → <b>+</b> → <b>App</b> → <b>WaterH</b> auswählen → <b>„Wird geschlossen“</b> → <b>„Sofort ausführen“</b> → Weiter → Aktion <b>„Kurzbefehl ausführen“</b> → „Buddy Sync“.</li>
+  <li>Für die Schritte zusätzlich: <b>+</b> → <b>Tageszeit</b> (z. B. 12:00, 16:00, 20:00, je eine Automation) → „Sofort ausführen“ → „Buddy Sync“.</li>
+  <li>Falls „Buddy“ bei „App“ in der Liste steht: auch <b>„Wird geöffnet“</b> → „Buddy Sync“. Dann ist es beim Öffnen immer frisch.</li></ol>
+  <p class="small mute">Zuletzt empfangen: ${esc(last)}. Buddy übernimmt immer nur größere Werte, deine eigenen Einträge gehen nie verloren.</p>
+  <button class="big" data-act="hsPull">Jetzt abrufen</button><button class="big ghost" style="margin-top:10px" data-act="hsOff">Verbindung trennen</button>`);
+}
 function healthSheet(){
   const url=location.origin+location.pathname;
-  openSheet(`<h2>Wasserflasche verbinden</h2><p class="small">Deine Flaschen-App (z. B. WaterH) kann Wasser in <b>Apple Health</b> schreiben. Eine Web-App darf Health nicht direkt lesen. Ein kleiner <b>Kurzbefehl</b> holt den Wert und gibt ihn an Buddy weiter.</p>
+  openSheet(`<h2>Wasserflasche verbinden</h2><button class="big" style="margin:6px 0 10px" data-act="hsSetup">⚡ Automatisch verbinden (empfohlen)</button><p class="small mute">Oder ohne Online-Speicher, mit zwei Tipps pro Tag:</p><p class="small">Deine Flaschen-App (z. B. WaterH) kann Wasser in <b>Apple Health</b> schreiben. Eine Web-App darf Health nicht direkt lesen. Ein kleiner <b>Kurzbefehl</b> holt den Wert und gibt ihn an Buddy weiter.</p>
   <h3 style="margin-top:14px">1. Flaschen-App mit Health verbinden</h3><p class="small">In der WaterH-App: Einstellungen → Apple Health → „Wasser“ schreiben erlauben. Prüfen: Health-App → Durchsuchen → Ernährung → Wasser. Stehen da heutige Werte? Super.</p>
   <h3 style="margin-top:14px">2. Kurzbefehl bauen (einmalig)</h3><ol class="small" style="padding-left:20px">
   <li>Öffne die App <b>Kurzbefehle</b> → <b>+</b>. Nenne ihn „Buddy Wasser“.</li>
@@ -1526,6 +1580,11 @@ const A={
   wkSave:()=>{const w=st.wk,n=$('#wkN').value.trim();if(!n||!w.items.length){toast('Bitte Name und mindestens eine Übung.');return}const l=workouts().list,o={id:w.id||'o'+uid(),name:n.slice(0,50),items:w.items.filter(x=>x.min>0)};const i=l.findIndex(x=>x.id===o.id);if(i>=0)l[i]=o;else l.unshift(o);save('workouts');toast('Workout gespeichert!');actSheet('workouts')},
   wkRemove:()=>{const l=workouts().list,i=l.findIndex(x=>x.id===st.wk.id);if(i>=0){const [w]=l.splice(i,1);save('workouts');actSheet('workouts');toast('Workout gelöscht.','Rückgängig',()=>{workouts().list.splice(i,0,w);save('workouts');actSheet('workouts')})}},
   healthInfo:()=>healthSheet(),
+  hsSetup:()=>healthAutoSheet(),
+  hsCopy:async()=>{const u=$('#hsUrl').value;try{await navigator.clipboard.writeText(u);toast('Adresse kopiert!')}catch(e){$('#hsUrl').select();toast('Markieren und kopieren.')}},
+  hsTest:()=>hsTestSend(),
+  hsPull:async()=>{await healthSync(true);closeSheet();render()},
+  hsOff:()=>{const p=prof();delete p.hsync;save('profile');closeSheet();render();toast('Verbindung getrennt.')},
   petPhoto:()=>pick('fPet'),
   petOk:()=>{const old=prof().buddy;prof().buddy=st.petB;save('profile');closeSheet();render();toast('Dein neuer Buddy!','Rückgängig',()=>{prof().buddy=old;save('profile');render()})},
   healthPaste:async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){healthSheet();setTimeout(()=>toast('Einfügen ging nicht. Trag den Wert unten ein.'),300);return}const v=parseWater(t);if(!isFinite(v)){toast('In der Zwischenablage ist keine Wassermenge. Erst den Kurzbefehl ausführen.');return}if(applyHealthWater(v))closeSheet()},
@@ -1625,7 +1684,9 @@ setInterval(()=>{const p=prof();if(!p||p.reminders===false||st.ob||document.hidd
 
 (async()=>{try{const q=new URLSearchParams(location.search).get('icon');if(q){const o=b64u.dec(q);const u=await iconPNG(o.c,{...BASE,...(o.b||{})},180);LS.set('icon',u)}}catch(e){}setIconLinks(LS.get('icon'))})();
 const afterLoad=()=>{const q=new URLSearchParams(location.search),w=q.get('water');if(w!=null&&prof()){applyHealthWater(parseWater(w));q.delete('water');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}catch(e){}}};
-initStore().then(()=>{render();afterLoad()},()=>{loadLocal();render();afterLoad()});
+initStore().then(()=>{render();afterLoad();healthSync()},()=>{loadLocal();render();afterLoad();healthSync()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&prof()&&hsTopic()&&Date.now()-((prof().hsync||{}).last||0)>60000)healthSync()});
+setInterval(()=>{if(!document.hidden&&prof()&&hsTopic())healthSync()},300000);
 }
 </script>
 </body>

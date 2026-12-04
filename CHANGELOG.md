@@ -7,6 +7,13 @@
 3. **Wasserflasche (optional):** Beim Wasser auf „Flasche?“ tippen und der Anleitung für den Kurzbefehl folgen.
 4. **Neues App-Icon (optional):** Buddy → „App-Icon gestalten“. Die Schritte stehen dort. Wichtig: das alte Icon erst löschen, wenn die Sicherung in der neuen App eingefügt ist.
 
+## Neu: Apple Health automatisch (Wasser + Schritte)
+
+- Beim Wasser auf „Flasche?“ → „⚡ Automatisch verbinden“. Die App erstellt eine geheime Adresse bei ntfy.sh (kostenloser Dienst, nur Zahlen, ohne Namen, 12 Stunden gespeichert).
+- Ein Kurzbefehl „Buddy Sync“ schickt Wasser und Schritte dorthin. Automationen (WaterH wird geschlossen, feste Uhrzeiten) starten ihn von selbst.
+- Buddy holt die Werte beim Öffnen und alle 5 Minuten automatisch. Schritte stehen bei „Bewegung“ (werden nicht zum Ziel addiert, weil dein Aktivitätslevel Alltag schon enthält).
+- „Test senden“ zeigt sofort, ob die Verbindung auf deinem iPhone klappt (im WLAN wurde Google schon mal blockiert, dann mobile Daten probieren).
+
 ## Fertig
 
 1. **KI schneller und zuverlässiger**
