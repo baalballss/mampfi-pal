@@ -1374,10 +1374,11 @@ function healthSheet(){
   <h3 style="margin-top:14px">1. Flaschen-App mit Health verbinden</h3><p class="small">In der WaterH-App: Einstellungen → Apple Health → „Wasser“ schreiben erlauben. Prüfen: Health-App → Durchsuchen → Ernährung → Wasser. Stehen da heutige Werte? Super.</p>
   <h3 style="margin-top:14px">2. Kurzbefehl bauen (einmalig)</h3><ol class="small" style="padding-left:20px">
   <li>Öffne die App <b>Kurzbefehle</b> → <b>+</b>. Nenne ihn „Buddy Wasser“.</li>
-  <li>Aktion hinzufügen: <b>„Health-Beispiele suchen“</b>. Tippe auf „Typ“ → <b>Wasser</b>. Filter: <b>Startdatum</b> → <b>ist heute</b>.</li>
-  <li>Aktion: <b>„Statistiken berechnen“</b> → <b>Summe</b> von „Health-Beispiele“.</li>
-  <li>Aktion: <b>„In Zwischenablage kopieren“</b> → wähle „Statistiken“ als Inhalt.</li>
-  <li>Optional als letzte Aktion: <b>„URL öffnen“</b> mit <code style="word-break:break-all">${esc(url)}?water=</code> und dahinter die Variable „Statistiken“. (Das öffnet Buddy in Safari.)</li></ol>
+  <li>Aktion hinzufügen, nach „Health“ suchen: <b>„Health-Messungen suchen“</b>. Tippe auf den blauen Typ → <b>Wasser</b>. Filter hinzufügen: <b>Startdatum</b> → <b>ist heute</b>. Bei „Grenze“ nichts einstellen.</li>
+  <li>Nächste Aktion, nach „Statistik“ suchen: <b>„Statistik berechnen“</b> → <b>Summe</b> von „Health-Messungen“.</li>
+  <li>Nächste Aktion: <b>„In Zwischenablage kopieren“</b>. Als Inhalt sollte automatisch das Ergebnis von „Statistik berechnen“ drinstehen.</li>
+  <li>Optional als letzte Aktion: <b>„URL öffnen“</b> mit <code style="word-break:break-all">${esc(url)}?water=</code> und dahinter die Variable aus „Statistik berechnen“. (Das öffnet Buddy in Safari, nicht in der Home-Bildschirm-App.)</li></ol>
+  <p class="small mute">Heißen die Aktionen bei dir etwas anders? Such einfach nach „Health“, „Statistik“ und „Zwischenablage“. Ob du alles richtig gebaut hast, siehst du, wenn du den Kurzbefehl startest und danach z. B. in Notizen einfügst: Dort sollte eine Zahl wie „1500“ oder „1,5 l“ stehen.</p>
   <h3 style="margin-top:14px">3. Benutzen</h3><p class="small">Kurzbefehl antippen (Tipp: als Widget auf den Home-Bildschirm legen), dann Buddy öffnen und beim Wasser auf <b>„Aus Health einfügen“</b> tippen. iPhone fragt kurz „Einfügen?“ – bestätigen, fertig.</p>
   <p class="small mute"><b>Wichtig:</b> Safari und die Buddy-App auf dem Home-Bildschirm haben getrennte Speicher. Der Link mit ?water= öffnet sich immer in Safari. Wenn du Buddy als Home-Bildschirm-App nutzt, nimm deshalb die Zwischenablage („Aus Health einfügen“). Buddy übernimmt immer den größeren Wert, es geht also nichts verloren.</p>
   <button class="big" data-act="healthPaste">💧 Jetzt aus Zwischenablage einfügen</button>
