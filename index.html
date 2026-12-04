@@ -77,6 +77,7 @@ nav.tabs .plus svg{width:32px;height:32px}
 #toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;font-weight:700;z-index:60;transition:.25s;display:flex;gap:12px;align-items:center;max-width:92vw;pointer-events:none}
 #toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 #toast button{color:var(--acc2);font-weight:800}
+.pbar{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin:4px auto 8px;max-width:260px}.pbar i{display:block;height:100%;width:3%;background:var(--acc);border-radius:9px;transition:width .3s}
 .spin{width:54px;height:54px;border-radius:50%;border:6px solid var(--soft);border-top-color:var(--acc);animation:sp 1s linear infinite;margin:24px auto}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
@@ -562,7 +563,7 @@ let toastTimer;
 function toast(msg,btn,fn){$('#toastT').textContent=msg;const b=$('#toastB');b.textContent=btn||'';b.style.display=btn?'':'none';b.onclick=()=>{fn&&fn();$('#toast').classList.remove('show')};$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),btn?5000:2600)}
 const sheetOpen=()=>$('#sheet').classList.contains('open');
 function openSheet(html){$('#sheetIn').innerHTML=html;$('#veil').style.display='block';requestAnimationFrame(()=>$('#sheet').classList.add('open'));$('#sheet').scrollTop=0}
-function closeSheet(){stopScan();$('#sheet').classList.remove('open');$('#veil').style.display='none';st.add=null}
+function closeSheet(){stopScan();if(st.job){st.job.cancel=true;try{st.job.ac&&st.job.ac.abort()}catch(e){}st.job=null}$('#sheet').classList.remove('open');$('#veil').style.display='none';st.add=null}
 const defMeal=()=>{const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?'fr':h<14.5?'mi':h<17?'sn':h<21.5?'ab':'sn'};
 const segMeal=sel=>`<div class="seg">${MEALS.map(([k,n])=>`<button data-act="pickMeal" data-m="${k}" class="${sel===k?'on':''}">${n}</button>`).join('')}</div>`;
 const macroLine=e=>`${r0(e.p)} g Eiweiß · ${r0(e.c)} g KH · ${r0(e.f)} g Fett`;
@@ -842,27 +843,44 @@ async function geminiModels(key){
   if(!r.ok){const t=((j.error||{}).message||'')+'';throw {code:r.status===429?'rate_limited':'bad_key',msg:t.slice(0,160)}}
   const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>String(m.name).replace('models/',''));
   const score=n=>(/flash/.test(n)?0:5)+(/lite/.test(n)?1:0)+(/preview|exp/.test(n)?2:0)+(/image|tts|audio|live|embed|think/.test(n)?20:0)-(parseFloat((n.match(/gemini-(\d+(\.\d+)?)/)||[])[1])||0);
-  const best=ms.filter(n=>/^gemini/.test(n)&&!/image|tts|audio|live|embed|robotics|computer/.test(n)).sort((a,b)=>score(a)-score(b));
+  const best=ms.filter(n=>/^gemini/.test(n)&&/flash/.test(n)&&!/image|tts|audio|live|embed|robotics|computer|think/.test(n)).sort((a,b)=>score(a)-score(b));
   if(best[0])LS.set('gauto',best.slice(0,4).join(','));
   return best;
 }
+const NOTHINK=new Set();
+function thinkCfg(m){if(NOTHINK.has(m)||/pro/.test(m))return null;if(/gemini-3/.test(m))return {thinkingLevel:'minimal'};if(/flash/.test(m))return {thinkingBudget:0};return null}
+function aiProg(t,frac){const p=$('#aiProg');if(p&&t)p.textContent=t;const b=$('#aiBar');if(b&&frac!=null)b.style.width=Math.round(clamp(frac,0.03,1)*100)+'%'}
 async function askGemini(prompt,blob){
+  const job=st.job||{};
   const key=LS.get('gkey').replace(/[^A-Za-z0-9_.-]/g,'');if(!key)throw {code:'no_key'};
-  const parts=[{text:prompt}];if(blob)parts.push({inline_data:{mime_type:'image/jpeg',data:await blobB64(blob)}});
-  if(!LS.get('gauto')){try{await geminiModels(LS.get('gkey').replace(/[^A-Za-z0-9_.-]/g,''))}catch(e){if(e.code!=='offline'&&e.code!=='timeout')throw e}}
-  const models=[...new Set([LS.get('gmodel'),...LS.get('gauto').split(','),'gemini-flash-latest','gemini-flash-lite-latest','gemini-2.5-flash','gemini-2.5-flash-lite'].filter(Boolean))].slice(0,6);let last={code:'unavailable'};
-  for(let pass=0;pass<2;pass++){if(pass){if(last.code!=='unavailable'&&last.code!=='empty')break;await sleep(2500)}
+  const parts=[{text:prompt}];if(blob)parts.push({inline_data:{mime_type:blob.type||'image/jpeg',data:await blobB64(blob)}});
+  if(!LS.get('gauto')){aiProg('Verbinde mit Gemini …',0.05);try{await geminiModels(key)}catch(e){if(e.code!=='offline'&&e.code!=='timeout')throw e}}
+  const au=LS.get('gauto').split(',').filter(x=>x&&!/pro/.test(x)),lite=au.find(x=>/lite/.test(x))||'gemini-flash-lite-latest';
+  const models=[...new Set([LS.get('gmodel'),au[0]||'gemini-flash-latest',lite,...au,'gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite'].filter(Boolean))].slice(0,5);
+  const per=blob?28000:20000,t0=Date.now(),deadline=t0+(blob?100000:75000);let last={code:'unavailable'},n=0;const total=models.length;
+  for(let pass=0;pass<2;pass++){if(pass){if(!['unavailable','empty','timeout','parse'].includes(last.code)||Date.now()+per>deadline)break;aiProg('Gemini ist beschäftigt, ich versuche es gleich nochmal …');await sleep(2000)}
   for(const m of models){
-    let r;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),60000);try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0.3}}),signal:ac.signal})}catch(e){clearTimeout(to);throw {code:e&&e.name==='AbortError'?'timeout':'offline',msg:String(e&&e.message||e)}}clearTimeout(to);
+    if(job.cancel)throw {code:'cancel'};if(Date.now()>deadline)break;
+    n++;const ts=Date.now();aiProg(`${n>1?'Noch ein Versuch':'Ich frage die KI'} … (${n}/${total*(pass+1)})`,((pass?total:0)+models.indexOf(m))/(total*(pass+1)));
+    const tick=setInterval(()=>aiProg(null,((pass?total:0)+models.indexOf(m)+Math.min(1,(Date.now()-ts)/per))/(total*(pass+1))),300);
+    const gc={responseMimeType:'application/json',temperature:0.2,maxOutputTokens:1500},tc=thinkCfg(m);if(tc)gc.thinkingConfig=tc;
+    let r;const ac=new AbortController();job.ac=ac;const to=setTimeout(()=>ac.abort(),per);
+    try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({contents:[{parts}],generationConfig:gc}),signal:ac.signal})}
+    catch(e){clearTimeout(to);clearInterval(tick);if(job.cancel)throw {code:'cancel'};if(e&&e.name==='AbortError'){last={code:'timeout',msg:m+': über '+per/1000+' s'};continue}throw {code:'offline',msg:String(e&&e.message||e)}}
+    clearTimeout(to);
+    try{
     if(r.status===404){last={code:'model'};continue}
     if(r.status===400||r.status===401||r.status===403||r.status===429){let t='';try{const er=(await r.json()).error||{};t=(er.message||'')+' '+JSON.stringify(er.details||'')}catch(e){}
+      if(r.status===400&&tc&&/think/i.test(t)){NOTHINK.add(m);models.splice(models.indexOf(m)+1,0,m);continue}
       if(/limit: ?0|not found|not supported|model/i.test(t)&&!/API key not valid/i.test(t)){last={code:'model',msg:t.slice(0,160)};continue}
-      if(r.status===429)throw {code:'rate_limited',msg:t.slice(0,160)};throw {code:'bad_key',msg:t.slice(0,160)}}
+      if(r.status===429){last={code:'rate_limited',msg:t.slice(0,160)};continue}throw {code:'bad_key',msg:t.slice(0,160)}}
     if(!r.ok){let t='';try{t=((await r.json()).error||{}).message||''}catch(e){}last={code:'unavailable',msg:m+': HTTP '+r.status+' '+String(t).slice(0,100)};continue}
-    let j;try{j=await r.json()}catch(e){last={code:'parse',msg:'keine JSON-Antwort'};continue}const cand=(j.candidates||[])[0]||{},txt=((cand.content||{}).parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+    let j;try{j=await r.json()}catch(e){last={code:job.cancel?'cancel':'parse',msg:'keine JSON-Antwort'};continue}const cand=(j.candidates||[])[0]||{},txt=((cand.content||{}).parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
     if(!txt.trim()){last={code:'empty',msg:m+': '+(cand.finishReason||'')+' '+JSON.stringify(j.promptFeedback||'').slice(0,100)};continue}
-    try{return parseJ(txt)}catch(e){last={code:'parse',msg:m+': '+txt.slice(0,100)};continue}
+    try{const out=parseJ(txt);aiProg('Fertig!',1);return out}catch(e){last={code:'parse',msg:m+': '+txt.slice(0,100)};continue}
+    }finally{clearInterval(tick)}
   }}
+  if(job.cancel)throw {code:'cancel'};
   throw last;
 }
 async function askClaudeOnly(prompt,blob){
@@ -873,8 +891,11 @@ async function askClaudeOnly(prompt,blob){
   const r=await s(prompt,opts);return parseJ(r.text);
 }
 async function askAI(prompt,blob){
-  if(IN_CLAUDE){try{return await askClaudeOnly(prompt,blob)}catch(e){if(!LS.get('gkey')||e.code==='rate_limited')throw e}}
-  return askGemini(prompt,blob);
+  const job=st.job;
+  try{
+    if(IN_CLAUDE){try{return await askClaudeOnly(prompt,blob)}catch(e){if(!LS.get('gkey')||e.code==='rate_limited')throw e}}
+    return await askGemini(prompt,blob);
+  }finally{if(job&&job.cancel)throw {code:'cancel'};if(st.job===job)st.job=null}
 }
 const askClaude=askAI;
 function aiErr(e){const c=e&&e.code;return {
@@ -882,7 +903,7 @@ function aiErr(e){const c=e&&e.code;return {
   bad_key:'Der Gemini-Schlüssel funktioniert nicht. Prüfe ihn unter „Buddy“ → „KI“.',
   model:'Das Gemini-Modell wurde nicht gefunden. Lass das Modell-Feld unter „Buddy“ → „KI“ leer.',
   offline:'Die Verbindung zur KI wurde abgebrochen. Prüfe dein Internet. Hast du einen Werbeblocker, ein VPN oder iCloud Privat-Relay an? Dann schalte es testweise aus.',
-  timeout:'Die KI hat zu lange gebraucht. Versuch es nochmal.',
+  timeout:'Die KI hat zu lange gebraucht. Google ist gerade langsam. Versuch es gleich nochmal oder trag es manuell ein.',
   empty:'Gemini hat eine leere Antwort geschickt.',
   parse:'Gemini hat geantwortet, aber nicht im erwarteten Format.',
   not_granted:'Die KI ist hier nicht verfügbar. Erlaube den Zugriff oder trag unter „Buddy“ → „KI“ einen Gemini-Schlüssel ein.',
@@ -914,7 +935,7 @@ function backupJSON(){const o={app:'kalorienbuddy',v:1,at:new Date().toISOString
 function restoreJSON(t){const o=JSON.parse(t);if(!o||o.app!=='kalorienbuddy'||!o.data)throw new Error('Keine Kalorien-Buddy-Sicherung');Object.entries(o.data).forEach(([k,v])=>{if(/^(profile|weights|products|myrecipes|log-\d{4}-\d{2})$/.test(k)&&v&&typeof v==='object'){S.cache[k]=v;save(k)}})}
 function importRecipes(t){let v=parseJ(t.trim().startsWith('[')?`{"r":${t.trim()}}`:t);const arr=Array.isArray(v.r)?v.r:Array.isArray(v.recipes)?v.recipes:[v];let n=0;arr.forEach(x=>{const r=normRecipe(x,uid());if(r){myRecipes().list.unshift({...r,id:'o-'+uid(),src:'own'});n++}});if(n)save('myrecipes');return n}
 
-const loading=t=>openSheet(`<div style="text-align:center;padding:20px 0">${buddySVG(prof().buddy,100)}<div class="spin"></div><h3>${t}</h3></div>`);
+const loading=t=>{if(st.job){st.job.cancel=true;try{st.job.ac&&st.job.ac.abort()}catch(e){}}openSheet(`<div style="text-align:center;padding:20px 0">${buddySVG(prof().buddy,100)}<div class="spin"></div><h3>${t}</h3><div class="pbar"><i id="aiBar"></i></div><p class="small mute" id="aiProg" style="min-height:22px"></p><button class="btn" data-act="close" style="margin-top:6px">Abbrechen</button></div>`);st.job={cancel:false,ac:null}};
 
 const P_FOOD=h=>`Du bist eine erfahrene Ernährungsberaterin. Auf dem Foto ist eine Mahlzeit, ein Getränk oder ein Lebensmittel.${h?` Zusatzinfo der Person: "${h.replace(/"/g,"'")}".`:''}
 Erkenne jede Komponente, schätze ihre Menge in Gramm und die Nährwerte für genau diese Menge. Schätze realistisch, eher nicht zu niedrig (Öl, Soßen und Toppings mitdenken). Ist kein Essen zu sehen, gib eine leere Liste zurück.
@@ -933,12 +954,11 @@ async function runAI(file,hint){
     const res=st.ai.mode==='text'?await askClaude(P_TEXT(st.ai.q,hint)):await askClaude(P_FOOD(hint),st.ai.blob);
     const items=(Array.isArray(res.items)?res.items:[]).slice(0,12).map(x=>({name:String(x.name||'Essen').slice(0,60),g:clamp(num(x.grams),0,5000),kcal:clamp(num(x.kcal),0,5000),p:clamp(num(x.p),0,500),c:clamp(num(x.c),0,800),f:clamp(num(x.f),0,500),on:true}));
     st.ai.items=items;st.ai.note=String(res.note||'').slice(0,200);aiSheet();
-  }catch(e){openSheet(`<h2>Hm …</h2><p>${esc(aiErr(e))}</p><button class="big" data-act="photo">${ic('cam')} Foto machen</button><button class="big ghost" style="margin-top:10px" data-act="search">Suchen</button>`)}
+  }catch(e){if(e&&e.code==='cancel')return;openSheet(`<h2>Hm …</h2><p>${esc(aiErr(e))}</p><button class="big" data-act="photo">${ic('cam')} Foto machen</button><button class="big ghost" style="margin-top:10px" data-act="search">Suchen</button>`)}
 }
-const P_TEXT=(q,h)=>`Die Person hat gegessen oder getrunken: "${String(q).replace(/"/g,"'").slice(0,120)}".${h?` Zusatzinfo: "${h.replace(/"/g,"'")}".`:''}
-Schätze eine typische Portion (wenn Menge, Marke oder Restaurant genannt sind, nutze das, z. B. typische Werte von McDonald's oder bekannten Marken in Deutschland). Teile Gerichte bei Bedarf in Komponenten auf.
-Antworte NUR mit JSON in genau diesem Format:
-{"items":[{"name":"Süßkartoffel-Pommes","grams":150,"kcal":240,"p":3,"c":36,"f":9}],"note":"ein kurzer Satz auf Deutsch, worauf die Schätzung beruht"}`;
+const P_TEXT=(q,h)=>`Gegessen/getrunken: "${String(q).replace(/"/g,"'").slice(0,160)}".${h?` Zusatz: "${h.replace(/"/g,"'")}".`:''}
+Schätze typische Portion(en) und Nährwerte (Mengen, Marken, Restaurants beachten; typische Werte in Deutschland). Gerichte ggf. in Komponenten aufteilen.
+Nur JSON: {"items":[{"name":"Süßkartoffel-Pommes","grams":150,"kcal":240,"p":3,"c":36,"f":9}],"note":"kurzer Satz auf Deutsch"}`;
 function aiSheet(){
   const a=st.ai;st.add={meal:a.meal};
   const tot=a.items.filter(x=>x.on).reduce((s,x)=>s+x.kcal,0);
@@ -979,7 +999,7 @@ async function barcodeFound(code){
 async function onLabel(file){
   loading('Ich lese die Nährwerte …');
   try{const {blob}=await shrink(file,1600);const r=await askClaude(P_LABEL,blob);if(r.error)throw {msg:r.error};productSheet(r)}
-  catch(e){openSheet(`<h2>Hm …</h2><p>${esc(e&&e.msg?e.msg:aiErr(e))}</p><button class="big" data-act="labelPhoto">${ic('cam')} Nochmal fotografieren</button><button class="big ghost" style="margin-top:10px" data-act="productManual">Werte selbst eingeben</button>`)}
+  catch(e){if(e&&e.code==='cancel')return;openSheet(`<h2>Hm …</h2><p>${esc(e&&e.msg?e.msg:aiErr(e))}</p><button class="big" data-act="labelPhoto">${ic('cam')} Nochmal fotografieren</button><button class="big ghost" style="margin-top:10px" data-act="productManual">Werte selbst eingeben</button>`)}
 }
 function productSheet(v={}){
   const n=k=>v[k]!=null&&v[k]!==''?r0(num(v[k])*10)/10:'';
