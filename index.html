@@ -369,7 +369,8 @@ function latestWeight(){const l=weights().list;return l.length?l[l.length-1].kg:
 function plan(p0){
   const p={...p0,w:p0.wNow||p0.w};
   const bmr=10*p.w+6.25*p.h-5*p.age+(p.sex==='m'?5:-161);
-  const tdee=bmr*p.act, hm=p.h/100, minHealthy=Math.ceil(18.5*hm*hm*10)/10;
+  const pal=xv(p0.pal)||1.2;/* Alltag OHNE Sport (PAL). Sport wird erst addiert, wenn er eingetragen ist. */
+  const tdee=bmr*pal, hm=p.h/100, minHealthy=Math.ceil(18.5*hm*hm*10)/10;
   let goal=p.goal, warn='', mode='halten', kcal=tdee, rate=0;
   if(p.age<18){warn='Für unter 18-Jährige rechne ich keine Diät aus, weil dein Körper noch wächst. Dein Plan ist: satt und ausgewogen essen und dein Gewicht halten. Sprich bei Wunsch nach Abnehmen am besten mit deiner Ärztin oder deinem Arzt.';goal=p.w}
   else if(goal<minHealthy){warn=`Dein Wunschziel liegt unter dem gesunden Bereich für deine Größe (BMI unter 18,5). Ich plane deshalb bis ${fmt(minHealthy)} kg, das ist die gesunde Untergrenze.`;goal=minHealthy}
@@ -383,7 +384,7 @@ function plan(p0){
   const prot=r0(1.6*Math.min(p.w,Math.max(goal,p.w*0.85))), fat=r0(kcal*0.28/9), carb=Math.max(0,r0((kcal-prot*4-fat*9)/4));
   const weeks=rate>0?Math.abs(p.w-goal)/rate:0;
   const eta=new Date();eta.setDate(eta.getDate()+r0(weeks*7));
-  return {bmr:r0(bmr),tdee:r0(tdee),kcal,p:prot,c:carb,f:fat,rate,weeks,goal,warn,mode,eta,water:Math.max(1500,Math.round(p.w*35/250)*250),bmi:p.w/(hm*hm),su:xv(p0.sugarMax)||Math.max(30,r0(kcal*0.1/4)),fi:30,sf:r0(kcal*0.1/9),sa:6};
+  return {pal,bmr:r0(bmr),tdee:r0(tdee),kcal,p:prot,c:carb,f:fat,rate,weeks,goal,warn,mode,eta,water:Math.max(1500,Math.round(p.w*35/250)*250),bmi:p.w/(hm*hm),su:xv(p0.sugarMax)||Math.max(30,r0(kcal*0.1/4)),fi:30,sf:r0(kcal*0.1/9),sa:6};
 }
 const curPlan=()=>plan({...prof(),wNow:latestWeight()});
 
@@ -735,13 +736,14 @@ function renderToday(){
   ${hide.buddy?'':`<div class="card hero">${stkSlot(0)}<button data-act="buddy" aria-label="Buddy antippen">${petSVG(p.buddy,96)}</button><div><div class="bubble">${esc(msg)}</div><div class="row small mute" style="margin-top:8px;gap:14px"><span class="row" style="gap:4px">${ic('flame','width:18px;height:18px;color:#ff7a45')}${s.streak} ${s.streak===1?'Tag':'Tage'} Serie</span><span class="row" style="gap:4px">${ic('star','width:18px;height:18px;color:#f5b301')}${s.stars} ${s.stars===1?'Stern':'Sterne'}</span><button class="row" style="gap:4px;font-weight:800" data-act="tab" data-t="pet">✨ ${fmt(pet().coins,0)}</button></div></div></div>`}
   ${hide.macros?'':`<div class="card ringwrap">${stkSlot(1)}<div class="ring"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--soft)" stroke-width="16"/><circle cx="85" cy="85" r="${R}" fill="none" stroke="${left<0?'#ff9f1c':'var(--acc)'}" stroke-width="16" stroke-linecap="round" stroke-opacity="${frac>0?1:0}" stroke-dasharray="${(C*frac).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="c"><span class="num">${fmt(Math.abs(left),0)}</span><span class="small mute">${left<0?'kcal drüber':'kcal übrig'}</span><span class="small mute">${fmt(t.kcal,0)} / ${fmt(goalK,0)}</span></div></div>
   <button data-act="nutri" style="text-align:left;width:100%" aria-label="Nährstoff-Details">${bar('Eiweiß',t.p,pl.p,'#ff7aa2')}${bar('Kohlenh.',t.c,pl.c,'#ffc145')}${limBar('Zucker',t.su,pl.su,t.miss.su)}${bar('Fett',t.f,pl.f,'#6ec6f0')}${bar('Ballastst.',t.fi,pl.fi,'#7ed39a')}<span class="small mute">Details ›</span></button></div>`}
+  ${!p.palSeen?`<div class="card" style="border:2px solid var(--acc)"><h3>Neu berechnet 🧮</h3><p class="small" style="margin:6px 0">Dein Tagesziel geht jetzt davon aus, dass du <b>keinen Sport</b> machst: <b>${fmt(pl.kcal,0)} kcal</b>. Sport, den du einträgst, kommt automatisch dazu. So nimmst du verlässlicher ab.</p><div class="row wrap" style="gap:8px">${PALS.map(([v,n])=>`<button class="chip ${(p.pal||1.2)===v?'on':''}" data-act="pal" data-v="${v}">${n}</button>`).join('')}</div><button class="btn" style="margin-top:10px" data-act="palOk">Verstanden</button></div>`:''}
   ${p.fast&&p.fast.on?fastCard(p):''}
   ${hide.quick?'':`<div class="quick"><button data-act="photo">${ic('cam')}Foto</button><button data-act="barcode">${ic('bar')}Barcode</button><button data-act="voice">${ic('mic')}Sprechen</button><button data-act="search">${ic('search')}Suchen</button></div>`}
   ${hide.water?'':`<div class="card"><div class="row sp"><h3>Wasser</h3><span class="row" style="gap:6px"><span class="mute small">${fmt(d.water/1000,2)} / ${fmt(pl.water/1000,2)} l</span><button class="btn" style="min-height:36px;padding:0 10px" data-act="${p.hsync&&p.hsync.topic?'hsSetup':'healthInfo'}" aria-label="Wasserflasche verbinden">${p.health||(p.hsync&&p.hsync.topic)?'⚙︎':'Flasche?'}</button></span></div>
    <div class="cups">${Array.from({length:Math.max(cups,full)},(_,i)=>`<button class="cup ${i<full?'full':''}" data-act="cup" data-i="${i}" aria-label="Glas ${i+1}"></button>`).join('')}</div>
    ${p.hsync&&p.hsync.topic?`<p class="small mute" style="margin:0 0 8px">⚡ Automatisch aus Apple Health${d.waterSrc==='health'?' · übernommen':''}</p>`:p.health?`<button class="btn" data-act="healthPaste" style="width:100%;justify-content:center;margin-bottom:8px">💧 Aus Health einfügen</button>`:''}<div class="row"><button class="btn" data-act="water" data-n="-250">${ic('minus')}</button><button class="btn" data-act="water" data-n="250" style="flex:1;justify-content:center">${ic('plus')} 1 Glas</button><button class="btn" data-act="water" data-n="500">+500</button></div></div>`}
   <div class="card">${stkSlot(2)}${MEALS.map(([mk,mn])=>{const a=d.meals[mk];const sum=a.reduce((x,e)=>x+(e.kcal||0),0);return `<div class="meal"><div class="row sp"><h3 style="font-size:19px">${mn}</h3><div class="row"><span class="mute small">${fmt(sum,0)} kcal</span>${a.length?`<button class="btn" style="padding:0 10px" data-act="mealMenu" data-m="${mk}" aria-label="${mn} Optionen">⋯</button>`:''}<button class="btn" data-act="addMeal" data-m="${mk}" aria-label="${mn} hinzufügen">${ic('plus')}</button></div></div>${!a.length&&yd&&yd.meals[mk]&&yd.meals[mk].length?`<button class="chip" style="margin-top:6px;min-height:36px;font-size:14px" data-act="copyYest" data-m="${mk}">↺ Wie gestern (${fmt(yd.meals[mk].reduce((x,e)=>x+(e.kcal||0),0),0)} kcal)</button>`:''}${a.map(e=>`<button class="entry" data-act="entry" data-m="${mk}" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b>${e.amt?` <span class="mute small">${esc(e.amt)}</span>`:''}</span><span class="mute">${fmt(e.kcal,0)}</span></button>`).join('')}</div>`}).join('')}</div>
-  ${hide.sport?'':`<div class="card"><div class="row sp"><h3>Bewegung</h3><div class="row"><span class="mute small">${burn?'🔥 '+fmt(burn,0)+' kcal':''}</span><button class="btn" data-act="actAdd" aria-label="Bewegung hinzufügen">${ic('plus')}</button></div></div>${(d.steps?`<div class="entry" style="background:var(--soft)"><span><b>👣 ${fmt(d.steps,0)} Schritte</b> <span class="mute small">Apple Health</span></span><span class="mute small">≈ ${fmt(d.steps*latestWeight()*0.0005,0)} kcal</span></div>`:'')+dayActs(d).map(a=>`<button class="entry" data-act="actEntry" data-id="${esc(a.id)}"><span><b>${esc(a.name)}</b> <span class="mute small">${a.min} Min</span></span><span class="mute">−${fmt(a.kcal,0)}</span></button>`).join('')||(d.steps?'':'<p class="small mute" style="margin:6px 0 0">Spazieren, Gym, Tanzen … jede Bewegung zählt!</p>')}${burn&&!p.sportAdd?'<p class="small mute" style="margin:6px 0 0">Wird nicht zum Ziel addiert (einstellbar unter Buddy → App-Design).</p>':''}</div>`}
+  ${hide.sport?'':`<div class="card"><div class="row sp"><h3>Bewegung</h3><div class="row"><span class="mute small">${burn?'🔥 '+fmt(burn,0)+' kcal':''}</span><button class="btn" data-act="actAdd" aria-label="Bewegung hinzufügen">${ic('plus')}</button></div></div>${(d.steps?`<div class="entry" style="background:var(--soft)"><span><b>👣 ${fmt(d.steps,0)} Schritte</b> <span class="mute small">Apple Health</span></span><span class="mute small">≈ ${fmt(d.steps*latestWeight()*0.0005,0)} kcal</span></div>`:'')+dayActs(d).map(a=>`<button class="entry" data-act="actEntry" data-id="${esc(a.id)}"><span><b>${esc(a.name)}</b> <span class="mute small">${a.min} Min</span></span><span class="mute">−${fmt(a.kcal,0)}</span></button>`).join('')||(d.steps?'':'<p class="small mute" style="margin:6px 0 0">Spazieren, Gym, Tanzen … jede Bewegung zählt!</p>')}${burn&&p.sportAdd===false?'<p class="small mute" style="margin:6px 0 0">Wird nicht zum Ziel addiert (einstellbar unter Buddy → App-Design).</p>':''}</div>`}
   ${hide.diary?'':`<div class="card">${stkSlot(3)}<h3>Wie geht's dir?</h3><div class="moods" style="margin:10px 0">${[0,1,2,3,4].map(i=>`<button data-act="mood" data-i="${i}" class="${d.mood===i?'on':''}" aria-label="Stimmung ${i+1}">${face(i)}</button>`).join('')}</div><textarea id="note" placeholder="Kurze Notiz für dein Tagebuch (optional)">${esc(d.note)}</textarea></div>`}`;
 }
 
@@ -770,7 +772,7 @@ function renderProgress(){
   <p style="margin:8px 0"><span class="num" style="font-size:30px">${fmt(pl.kcal,0)}</span> kcal pro Tag · ${pl.p} g Eiweiß · ${pl.c} g KH · ${pl.f} g Fett · ${fmt(pl.water/1000,2)} l Wasser</p>
   ${pl.mode==='abnehmen'?`<p>Tempo: etwa <b>${fmt(pl.rate,2)} kg pro Woche</b>. Noch ${fmt(rem)} kg, ungefähres Ziel: <b>${pl.eta.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b>.</p>`:pl.mode==='zunehmen'?`<p>Leichter Überschuss von 250 kcal, etwa 0,25 kg pro Woche.</p>`:`<p>Ziel: Gewicht halten und gut essen.</p>`}
   ${pl.warn?`<p class="bubble" style="font-weight:600">${esc(pl.warn)}</p>`:''}
-  <details class="small mute" style="margin-top:8px"><summary>Wie wird das berechnet?</summary><p>Grundumsatz nach der Mifflin-St-Jeor-Formel (${pl.bmr} kcal) × Aktivitätsfaktor = Gesamtbedarf ${pl.tdee} kcal. Für 1 kg Körperfett rechnet man ca. 7.700 kcal. Der Plan nimmt höchstens 1 % deines Gewichts pro Woche ab, zieht höchstens 25 % vom Bedarf ab und geht nie unter ${p.sex==='m'?'1.500':'1.200'} kcal. Eiweiß: 1,6 g pro kg. Das ist eine Schätzung und ersetzt keine ärztliche Beratung.</p></details></div>
+  <details class="small mute" style="margin-top:8px"><summary>Wie wird das berechnet?</summary><p>Grundumsatz nach der Mifflin-St-Jeor-Formel (${pl.bmr} kcal; sie schätzt in Studien den Ruheumsatz am genauesten) × Alltagsfaktor ${fmt(pl.pal,3)} (${esc((PALS.find(x=>x[0]===pl.pal)||PALS[0])[1])}, ohne Sport) = Grundbedarf ${pl.tdee} kcal. Sport, den du einträgst, wird zusätzlich dazugerechnet (Netto-Verbrauch nach MET-Werten, also ohne den Ruheumsatz, der schon enthalten ist). Für 1 kg Körperfett rechnet man ca. 7.700 kcal. Der Plan nimmt höchstens 1 % deines Gewichts pro Woche ab, zieht höchstens 25 % vom Bedarf ab und geht nie unter ${p.sex==='m'?'1.500':'1.200'} kcal. Eiweiß: 1,6 g pro kg. Das ist eine Schätzung und ersetzt keine ärztliche Beratung.</p></details></div>
   <div class="card"><h3>Belohnungen</h3><p class="small mute">Du bekommst einen Stern für jeden Tag mit Einträgen und einen für jedes erreichte Wasserziel. Sterne gehen nie verloren, auch wenn mal eine Serie reißt.</p>
   <div class="stat" style="margin:10px 0"><div><div class="num">${s.stars}</div><div class="small mute">Sterne</div></div><div><div class="num">${s.streak}</div><div class="small mute">Serie</div></div><div><div class="num">${s.logged}</div><div class="small mute">Tage</div></div></div>
   <div class="accs">${ACCS.slice(1).map(([k,n,need])=>`<div style="text-align:center;opacity:${s.stars>=need?1:.45}">${buddySVG(p.buddy,64,k)}<div class="small"><b>${n}</b><br>${s.stars>=need?'frei':need+' Sterne'}</div></div>`).join('')}</div></div>`;
@@ -822,7 +824,7 @@ function renderMe(){
    <b>Karten-Deko</b><div class="row wrap" style="gap:8px;margin:8px 0 14px">${[['','Schlicht'],['washi','Washi-Tape'],['rand','Gestrichelt'],['sticker','Sticker-Rand'],['wolke','Wolkig']].map(([v,n])=>`<button class="chip ${(p.deco||'')===v?'on':''}" data-act="look" data-f="deco" data-v="${v}">${n}</button>`).join('')}</div>
    <b>Schrift</b><div class="row wrap" style="gap:8px;margin:8px 0 14px">${[['rund','Rund'],['pop','Pop (Anime)'],['maru','Weich'],['klar','Klar'],['hand','Handschrift']].map(([v,n])=>`<button class="chip ${(p.font||'rund')===v?'on':''}" data-act="look" data-f="font" data-v="${v}">${n}</button>`).join('')}</div>
    <b>Größe</b><div class="row wrap" style="gap:8px;margin:8px 0 14px">${[['1','Normal'],['1.1','Groß'],['1.22','Sehr groß']].map(([v,n])=>`<button class="chip ${String(p.zoom||1)===v?'on':''}" data-act="look" data-f="zoom" data-v="${v}">${n}</button>`).join('')}</div>
-   <div class="row sp" style="margin:4px 0 14px"><span><b>Sport-Kalorien zum Ziel dazurechnen</b><br><span class="small mute">Dein Aktivitätslevel enthält schon normalen Alltag und Sport. Wenn an, kommt nur der Mehrverbrauch dazu.</span></span><button class="toggle ${p.sportAdd?'on':''}" data-act="sportAdd" aria-label="Sport-Kalorien dazurechnen"></button></div>
+   <div class="row sp" style="margin:4px 0 14px"><span><b>Sport-Kalorien zum Ziel dazurechnen</b><br><span class="small mute">Dein Grundbedarf ist ohne Sport berechnet. Eingetragener Sport kommt dazu (nur der Mehrverbrauch, damit nichts doppelt zählt).</span></span><button class="toggle ${p.sportAdd!==false?'on':''}" data-act="sportAdd" aria-label="Sport-Kalorien dazurechnen"></button></div>
    <b>Auf der Startseite zeigen</b>${[['buddy','Buddy'],['macros','Kalorienring'],['quick','Schnell-Knöpfe'],['sport','Bewegung'],['water','Wasser'],['diary','Tagebuch']].map(([k,n])=>`<div class="row sp" style="margin:8px 0"><span>${n}</span><button class="toggle ${(p.hide||{})[k]?'':'on'}" data-act="hideSec" data-k="${k}" aria-label="${n}"></button></div>`).join('')}`)}
   ${sec('sticker','Sticker',`<p class="small mute" style="margin-top:0">Wähle bis zu 4 Sticker. Sie kleben auf deiner Startseite.</p><div class="accs">${Object.entries(STK).map(([k,[n]])=>{const i=(p.stickers||[]).indexOf(k);return `<button data-act="stk" data-k="${k}" class="${i>=0?'on':''}">${stkSVG(k,44)}${esc(n)}${i>=0?' ('+(i+1)+')':''}</button>`}).join('')}</div>${(p.stickers||[]).length?'<button class="btn" style="margin-top:10px" data-act="stkClear">Alle abziehen</button>':''}`)}
   ${sec('appicon','App-Icon gestalten',iconDesigner(p))}
@@ -833,9 +835,11 @@ function renderMe(){
    <div class="row" style="margin-top:10px"><button class="btn" data-act="gSave">Speichern</button><button class="btn" data-act="gTest">Testen</button>${LS.get('gkey')?'<button class="btn" data-act="gDel">Löschen</button>':''}</div><p class="small mute" id="gMsg"></p>`)}
   ${sec('backup','Datensicherung',`<p class="small mute">${S.db?'Deine Daten liegen in deinem Claude-Konto.':'Deine Daten liegen nur auf diesem Gerät. Mach ab und zu eine Sicherung.'} Mit einer Sicherung kannst du auch zwischen der Claude-Version und deiner eigenen Webseite umziehen.</p>
    <div class="row wrap" style="gap:8px"><button class="btn" data-act="bkCopy">Sicherung kopieren</button>${IN_CLAUDE?'':'<button class="btn" data-act="bkFile">Als Datei speichern</button>'}<button class="btn" data-act="bkPaste">Sicherung einfügen</button></div>`)}
-  <div class="card"><div class="row sp"><div><h3>Erinnerungen</h3><p class="small mute" style="margin:4px 0 0">Dein Buddy erinnert dich an Wasser, solange die App offen ist.</p></div><button class="toggle ${p.reminders!==false?'on':''}" data-act="rem" aria-label="Erinnerungen"></button></div></div>
-  <div class="card"><div class="row sp"><div><h3>Fasten-Timer</h3><p class="small mute" style="margin:4px 0 0">Intervallfasten auf der Startseite. Nur, wenn es dir guttut – kein Muss.</p></div><button class="toggle ${p.fast&&p.fast.on?'on':''}" data-act="fastTog" aria-label="Fasten-Timer"></button></div>${p.fast&&p.fast.on?`<div class="row wrap" style="gap:8px;margin-top:10px">${[12,14,16].map(x=>`<button class="chip ${(p.fast.h||16)===x?'on':''}" data-act="fastH" data-h="${x}">${x}:${24-x}</button>`).join('')}</div>`:''}</div>
+  <div class="card"><h3>Erinnerungen 🔔</h3><p class="small mute" style="margin:4px 0 8px">Ans Essen, Wasser, Bewegung und Fasten – auch wenn die App zu ist (über Kalender oder Push).</p><button class="big" data-act="remOpen">Erinnerungen einrichten</button></div>
+  <div class="card"><div class="row sp"><div><h3>Fasten-Timer</h3><p class="small mute" style="margin:4px 0 0">Intervallfasten auf der Startseite. Nur, wenn es dir guttut – kein Muss.</p></div><button class="toggle ${p.fast&&p.fast.on?'on':''}" data-act="fastTog" aria-label="Fasten-Timer"></button></div>${p.age<18?'<p class="small" style="margin:8px 0 0">Unter 18 empfehle ich kein Fasten – dein Körper wächst noch.</p>':p.fast&&p.fast.on?`<div class="opt" style="grid-template-columns:1fr">${FASTS.map(([n,hh,t,d])=>`<button class="${(p.fast.h||16)===hh?'on':''}" data-act="fastH" data-h="${hh}">${n} · ${t}<small>${d}</small></button>`).join('')}</div>
+  <b>Essfenster beginnt um</b><div class="row wrap" style="gap:8px;margin:8px 0">${[8,10,11,12,13,14].map(x=>`<button class="chip ${(p.fast.win??12)===x?'on':''}" data-act="fastWin" data-h="${x}">${x}:00</button>`).join('')}</div><p class="small mute">${FAST_OTHER}</p>`:''}</div>
   <div class="card"><h3>Zucker-Limit</h3><p class="small mute" style="margin:4px 0 8px">Wie viel Zucker pro Tag höchstens? Empfehlung: unter 10 % der Kalorien (bei dir ${Math.max(30,r0(curPlan().kcal*0.1/4))} g), noch besser 25 g.</p><div class="row wrap" style="gap:8px">${[['','Automatisch'],['25','25 g'],['35','35 g'],['50','50 g']].map(([v,n])=>`<button class="chip ${String(p.sugarMax||'')===v?'on':''}" data-act="sugarMax" data-v="${v}">${n}</button>`).join('')}</div></div>
+  <div class="card"><h3>Alltag ohne Sport</h3><p class="small mute" style="margin:4px 0 8px">Daraus rechne ich deinen Grundbedarf. Sport trägst du extra ein, der kommt dann dazu.</p><div class="row wrap" style="gap:8px">${PALS.map(([v,n])=>`<button class="chip ${(p.pal||1.2)===v?'on':''}" data-act="pal" data-v="${v}">${n}</button>`).join('')}</div></div>
   <div class="card"><h3>Profil &amp; Plan</h3><p class="small mute">${esc(p.name||'Du')} · ${p.age} Jahre · ${p.h} cm · Ziel ${fmt(p.goal)} kg</p><button class="big ghost" data-act="redoOb">${ic('pen')} Fragen neu beantworten</button></div>
   <div class="card small"><h3>Als App aufs iPhone</h3><p>Öffne diese Seite in Safari, tippe auf Teilen und dann auf „Zum Home-Bildschirm“. ${S.db?'Deine Daten liegen in deinem Claude-Konto und sind auf allen Geräten gleich.':'Gerade wird nur auf diesem Gerät gespeichert.'}</p></div>`;
 }
@@ -870,6 +874,7 @@ function applyLook(){
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=acc;
 }
 /* ---------- Onboarding ---------- */
+const PALS=[[1.2,'Sitzend','Büro, Studium, Homeoffice – die meiste Zeit sitzen'],[1.375,'Viel auf den Beinen','z. B. Verkauf, Pflege, Kellnern'],[1.55,'Körperlich hart','z. B. Bau, Lager, Handwerk']];
 const OB=[
  {k:'name',q:'Hi! Ich bin dein neuer Buddy. Wie heißt du?',t:'text',ph:'Dein Name (optional)'},
  {k:'sex',q:'Welche Formel soll ich nehmen?',t:'opt',o:[['w','Weiblich','Grundumsatz-Formel für Frauen'],['m','Männlich','Grundumsatz-Formel für Männer']]},
@@ -877,7 +882,7 @@ const OB=[
  {k:'h',q:'Wie groß bist du?',t:'num',ph:'cm',min:120,max:230},
  {k:'w',q:'Was wiegst du gerade?',t:'num',ph:'kg',min:30,max:300},
  {k:'goal',q:'Was ist dein Zielgewicht?',t:'num',ph:'kg',min:30,max:300},
- {k:'act',q:'Wie aktiv bist du im Alltag?',t:'opt',o:[[1.2,'Wenig','Meist sitzen, kaum Sport'],[1.375,'Leicht','1–3× Sport pro Woche'],[1.55,'Mittel','3–5× Sport pro Woche'],[1.725,'Viel','Fast täglich Sport']]},
+ {k:'pal',q:'Wie bewegt ist dein Alltag – ohne Sport?',t:'opt',o:PALS.map(([v,n,s])=>[v,n,s])},
  {k:'pace',q:'Wie schnell soll es gehen?',t:'opt',o:[[0.25,'Sanft','ca. 0,25 kg/Woche, sehr entspannt'],[0.5,'Normal','ca. 0,5 kg/Woche, empfohlen'],[0.75,'Zügig','ca. 0,75 kg/Woche, braucht mehr Disziplin']]},
  {k:'plan',t:'plan'}
 ];
@@ -912,7 +917,7 @@ function obNext(){
 }
 function obDone(){
   const d=st.ob.d,old=prof();
-  const p={...(old||{}),name:d.name||'',sex:d.sex,age:d.age,h:d.h,w:d.w,goal:d.goal,act:d.act,pace:d.pace||0.5,accent:old?old.accent:'#ff5d8f',reminders:old?old.reminders:true,
+  const p={...(old||{}),name:d.name||'',sex:d.sex,age:d.age,h:d.h,w:d.w,goal:d.goal,pal:d.pal||1.2,palSeen:1,pace:d.pace||0.5,accent:old?old.accent:'#ff5d8f',reminders:old?old.reminders:true,
     buddy:{...(old?old.buddy:{...BASE,sp:'mochi',c1:'#ffb3c7'}),name:(($('#obBuddy')||{}).value||'Mochi').trim().slice(0,20)||'Mochi'},created:old?old.created:dk()};
   S.cache.profile=p;save('profile');
   const wl=weights().list,today=dk(),last=wl[wl.length-1];
@@ -1367,7 +1372,7 @@ const actKcal=(met,min)=>r0(met*latestWeight()*min/60);
 const dayActs=d=>Array.isArray(d.act)?d.act:[];
 const burned=d=>dayActs(d).reduce((s,a)=>s+(a.kcal||0),0);
 const burnedNet=d=>dayActs(d).reduce((s,a)=>s+(a.kcal||0)*Math.max(0,(a.met||4)-1)/(a.met||4),0);
-const dayGoal=(d,pl)=>pl.kcal+(prof().sportAdd?r0(burnedNet(d)):0);
+const dayGoal=(d,pl)=>pl.kcal+(prof().sportAdd!==false?r0(burnedNet(d)):0);
 const wkMin=w=>w.items.reduce((s,x)=>s+x.min,0),wkKcal=w=>w.items.reduce((s,x)=>s+actKcal(actMet(x.name),x.min),0);
 function actSheet(tab){
   st.actTab=tab||st.actTab||'liste';
@@ -1478,6 +1483,37 @@ function healthAutoSheet(){
   <p class="small mute">Zuletzt empfangen: ${esc(last)}. Buddy übernimmt immer nur größere Werte, deine eigenen Einträge gehen nie verloren.</p>
   <button class="big" data-act="hsPull">Jetzt abrufen</button><button class="big ghost" style="margin-top:10px" data-act="hsOff">Verbindung trennen</button>`);
 }
+/* ---------- Erinnerungen: Kalender (.ics) und Push über ntfy ---------- */
+const REMS=[['fr','🍳 Frühstück eintragen','08:00'],['mi','🥗 Mittagessen eintragen','12:30'],['ab','🍲 Abendessen eintragen','18:30'],['wa','💧 Ein Glas Wasser trinken','10:00,12:00,14:00,16:00,18:00,20:00'],['mo','🏃 Zeit für Bewegung','17:00'],['we','⚖️ Wiegen (montags)','07:30'],['fa','⏳ Fasten: Essfenster','auto']];
+function remCfg(){const p=prof();p.rem=p.rem||{on:{fr:1,mi:1,ab:1,wa:1,fa:1},t:{}};return p.rem}
+function remList(){const c=remCfg(),p=prof(),out=[];REMS.forEach(([k,n,def])=>{if(!c.on[k])return;
+  if(k==='fa'){if(!(p.fast&&p.fast.on))return;const [s,e]=fastWin(p.fast);out.push({k:'fa1',n:'🍽️ Essfenster beginnt',t:String(s).padStart(2,'0')+':00'},{k:'fa2',n:'⏳ Essfenster endet in 30 Min.',t:String((e+23)%24).padStart(2,'0')+':30'});return}
+  (c.t[k]||def).split(',').forEach((t,i)=>out.push({k:k+i,n,t:t.trim(),wk:k==='we'}))});return out}
+function icsText(){
+  const pad=n=>String(n).padStart(2,'0'),now=new Date(),st0=`${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}`,stamp=now.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',name=prof().buddy.name||'Buddy';
+  const ev=remList().map(r=>{const [hh,mm]=r.t.split(':');return ['BEGIN:VEVENT',`UID:kalorienbuddy-${r.k}@buddy`,`DTSTAMP:${stamp}`,`DTSTART:${st0}T${pad(+hh)}${pad(+mm)}00`,'DURATION:PT5M',r.wk?'RRULE:FREQ=WEEKLY;BYDAY=MO':'RRULE:FREQ=DAILY',`SUMMARY:${r.n}`,`DESCRIPTION:${name} erinnert dich – öffne Kalorien Buddy.`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${r.n}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n')});
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Kalorien Buddy//DE','CALSCALE:GREGORIAN','X-WR-CALNAME:Kalorien Buddy',...ev,'END:VCALENDAR'].join('\r\n')+'\r\n';
+}
+const remTopic=()=>{const c=remCfg();if(!c.topic){c.topic='buddyr-'+[...crypto.getRandomValues(new Uint8Array(16))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');save('profile')}return c.topic};
+/* Plant Push-Erinnerungen für die nächsten 2 Tage bei ntfy (max. 3 Tage im Voraus möglich); merkt sich, was schon geplant ist */
+async function remSchedule(manual){
+  if(!prof())return 0;const c=remCfg();if(!c.push)return 0;let done={};try{done=JSON.parse(LS.get('remsched')||'{}')}catch(e){}
+  const now=Date.now(),list=remList(),todo=[];
+  for(let d=0;d<3;d++){const day=addDays(dk(),d),dt=parseDk(day);list.forEach(r=>{if(r.wk&&dt.getDay()!==1)return;const [hh,mm]=r.t.split(':').map(Number),at=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),hh,mm).getTime();if(at<now+120000||at>now+2.9*864e5)return;const key=day+r.k+r.t;if(!done[key])todo.push([key,at,r.n])})}
+  let n=0;for(const [key,at,txt] of todo){try{const r=await fetch(NTFY+remTopic()+'?at='+Math.floor(at/1000)+'&title='+encodeURIComponent('Kalorien Buddy')+'&tags=bell',{method:'POST',body:`${prof().buddy.name||'Buddy'}: ${txt}`});if(r.ok){done[key]=at;n++}}catch(e){break}}
+  Object.keys(done).forEach(k=>{if(done[k]<now-864e5)delete done[k]});LS.set('remsched',JSON.stringify(done));
+  if(manual)toast(n?`${n} Erinnerungen geplant 🔔`:'Alles schon geplant.');return n;
+}
+function remSheet(){
+  const c=remCfg(),p=prof();
+  openSheet(`<h2>Erinnerungen 🔔</h2><p class="small mute">Eine Web-App darf ohne eigenen Server keine Benachrichtigungen schicken, solange sie geschlossen ist. Darum gibt es diese zwei Wege:</p>
+  <b>Woran soll ich dich erinnern?</b>${REMS.map(([k,n,def])=>k==='fa'&&!(p.fast&&p.fast.on)?'':`<div class="row sp" style="margin:8px 0;gap:8px"><span style="flex:1">${n}${k!=='fa'&&k!=='wa'?`<br><input type="time" data-remt="${k}" value="${esc(c.t[k]||def)}" style="min-height:40px;width:130px;padding:4px 10px;font-size:16px">`:k==='wa'?'<br><span class="small mute">alle 2 Std. 10–20 Uhr</span>':'<br><span class="small mute">passend zu deinem Fasten</span>'}</span><button class="toggle ${c.on[k]?'on':''}" data-act="remTog" data-k="${k}" aria-label="${n}"></button></div>`).join('')}
+  <h3 style="margin-top:14px">1. Im Kalender (empfohlen)</h3><p class="small">Tippe unten, dann <b>„Alle hinzufügen“</b>. Dein iPhone erinnert dich ab jetzt jeden Tag – auch wenn Buddy zu ist. Änderst du Zeiten, einfach nochmal tippen (die Termine werden ersetzt).</p>
+  <button class="big" data-act="remIcs">📅 Zum Kalender hinzufügen</button>
+  <h3 style="margin-top:16px">2. Als Push-Nachricht (ntfy-App)</h3><p class="small">Installiere die kostenlose App <b>ntfy</b> aus dem App Store, tippe dort auf <b>+</b> und abonniere dieses Thema:</p><textarea readonly id="remTop" style="min-height:52px;font-size:15px">${esc(remTopic())}</textarea>
+  <div class="row sp" style="margin:8px 0"><span><b>Push-Erinnerungen planen</b><br><span class="small mute">Bei jedem Öffnen plant Buddy die nächsten 2 Tage.</span></span><button class="toggle ${c.push?'on':''}" data-act="remPush" aria-label="Push-Erinnerungen"></button></div>
+  <h3 style="margin-top:16px">3. Solange die App offen ist</h3><div class="row sp"><span class="small">Buddy erinnert dich an Wasser</span><button class="toggle ${p.reminders!==false?'on':''}" data-act="rem" aria-label="In-App-Erinnerungen"></button></div>`);
+}
 function healthSheet(){
   const url=location.origin+location.pathname;
   openSheet(`<h2>Wasserflasche verbinden</h2><button class="big" style="margin:6px 0 10px" data-act="hsSetup">⚡ Automatisch verbinden (empfohlen)</button><p class="small mute">Oder ohne Online-Speicher, mit zwei Tipps pro Tag:</p><p class="small">Deine Flaschen-App (z. B. WaterH) kann Wasser in <b>Apple Health</b> schreiben. Eine Web-App darf Health nicht direkt lesen. Ein kleiner <b>Kurzbefehl</b> holt den Wert und gibt ihn an Buddy weiter.</p>
@@ -1520,9 +1556,18 @@ async function onPet(file){
 }
 
 /* ---------- Extras: Woche, Favoriten, Fasten, Nährstoffe ---------- */
+const FASTS=[['12:12',12,'Sanfter Einstieg','12 Stunden Pause über Nacht, z. B. 20–8 Uhr. Ideal zum Reinkommen.'],
+ ['14:10',14,'Leicht','14 Stunden Pause, 10 Stunden Essfenster. Gut machbar im Alltag.'],
+ ['16:8',16,'Der Klassiker','16 Stunden Pause, 8 Stunden essen (z. B. 12–20 Uhr). Studien zeigen etwa gleich viel Abnahme wie normales Kalorienzählen – vielen hilft es, abends nicht zu snacken.'],
+ ['18:6',18,'Fortgeschritten','Kürzeres Essfenster. Achte darauf, trotzdem genug Eiweiß zu essen.'],
+ ['20:4',20,'Sehr streng','Nur 4 Stunden essen. Nur, wenn du dich damit wirklich gut fühlst.'],
+ ['23:1 (OMAD)',23,'Eine Mahlzeit','Nicht empfohlen: schwer, genug Eiweiß und Nährstoffe zu schaffen.']];
+const FAST_OTHER='Andere Methoden: 5:2 (an 2 Tagen pro Woche nur ca. 500–600 kcal) und Eat-Stop-Eat (1–2× pro Woche 24 Stunden fasten). Die zähle ich bewusst nicht automatisch, weil sie unter deine sichere Untergrenze gehen – bitte nur nach Rücksprache mit Ärztin oder Arzt. Nicht fasten bei Essstörung (auch früher), Schwangerschaft, Stillzeit, Diabetes oder unter 18.';
+const fastWin=f=>{const s=f.win??12,e=(s+24-(f.h||16))%24;return [s,e]};
 function fastCard(p){
   const f=p.fast,now=Date.now(),goal=(f.h||16)*3600000;
-  if(!f.start)return `<div class="card row sp"><div><h3>Fasten</h3><p class="small mute" style="margin:4px 0 0">${f.h||16}:${24-(f.h||16)} · Starte nach deiner letzten Mahlzeit.</p></div><button class="btn" data-act="fastGo">▶ Start</button></div>`;
+  const [ws,we]=fastWin(f),hh0=new Date().getHours(),inWin=ws<we?hh0>=ws&&hh0<we:hh0>=ws||hh0<we;
+  if(!f.start)return `<div class="card row sp"><div><h3>Fasten ${f.h||16}:${24-(f.h||16)}</h3><p class="small mute" style="margin:4px 0 0">Essfenster ${String(ws).padStart(2,'0')}:00–${String(we).padStart(2,'0')}:00 · ${inWin?'Jetzt darfst du essen 🍽️':'Gerade Fastenzeit – starte den Timer nach der letzten Mahlzeit.'}</p></div><button class="btn" data-act="fastGo">▶ Start</button></div>`;
   const el=now-f.start,fr=clamp(el/goal,0,1),hh=Math.floor(el/3600000),mm=Math.floor(el%3600000/60000),done=el>=goal,end=new Date(f.start+goal);
   return `<div class="card"><div class="row sp"><h3>Fasten ${done?'geschafft! 🎉':''}</h3><button class="btn" data-act="fastStop">${done?'Beenden':'Stopp'}</button></div><div class="mac"><div class="row sp small"><b>${hh} Std ${mm} Min</b><span class="mute">Ziel ${f.h||16} Std · bis ${end.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</span></div><div class="bar"><i style="width:${fr*100}%;background:${done?'var(--ok)':'var(--acc)'}"></i></div></div></div>`;
 }
@@ -1863,10 +1908,13 @@ const A={
   mealClear:()=>{const k=st.day,m=st.mm,d=getDay(k),old=d.meals[m];d.meals[m]=[];saveDay(k);closeSheet();render();toast('Gelöscht.','Rückgängig',()=>{getDay(k).meals[m]=old;saveDay(k);render()})},
   fastTog:()=>{const p=prof();p.fast=p.fast||{h:16};p.fast.on=!p.fast.on;save('profile');render()},
   fastH:b=>{prof().fast.h=+b.dataset.h;save('profile');render()},
+  fastWin:b=>{prof().fast.win=+b.dataset.h;save('profile');render()},
   fastGo:()=>{prof().fast.start=Date.now();save('profile');render();toast('Fasten gestartet. Du schaffst das!')},
   fastStop:()=>{const f=prof().fast,h=(Date.now()-f.start)/3600000;f.start=0;f.last=r0(h*10)/10;save('profile');render();toast(h>=(f.h||16)?`${fmt(h)} Stunden gefastet. Wow!`:`${fmt(h)} Stunden. Jede Stunde zählt!`)},
   sugarMax:b=>{const p=prof();p.sugarMax=b.dataset.v?+b.dataset.v:undefined;save('profile');render()},
-  sportAdd:()=>{const p=prof();p.sportAdd=!p.sportAdd;save('profile');render()},
+  sportAdd:()=>{const p=prof();p.sportAdd=p.sportAdd===false;save('profile');render()},
+  pal:b=>{const p=prof();p.pal=+b.dataset.v;p.palSeen=1;save('profile');render()},
+  palOk:()=>{prof().palSeen=1;save('profile');render()},
   micGo:()=>micGo(),
   voiceGo:()=>voiceGo(),
   aiText:()=>{const q=($('#sq')||{}).value||'';if(q.trim().length<2)return;st.ai={mode:'text',q:q.trim(),meal:(st.add&&st.add.meal)||defMeal()};runAI(null,'')},
@@ -1911,8 +1959,14 @@ const A={
   hideSec:b=>{const p=prof();p.hide=p.hide||{};p.hide[b.dataset.k]=!p.hide[b.dataset.k];save('profile');render()},
   bAcc:b=>{prof().buddy.acc=b.dataset.k;save('profile');render()},
   accent:b=>{prof().accent=b.dataset.c;save('profile');render()},
-  rem:()=>{const p=prof();p.reminders=p.reminders===false;save('profile');render()},
-  redoOb:()=>{const p=prof();st.ob={i:0,d:{name:p.name,sex:p.sex,age:p.age,h:p.h,w:latestWeight(),goal:p.goal,act:p.act,pace:p.pace,bname:p.buddy.name,bud:p.buddy}};render();window.scrollTo(0,0)},
+  rem:()=>{const p=prof();p.reminders=p.reminders===false;save('profile');if(sheetOpen())remSheet();else render()},
+  remOpen:()=>remSheet(),
+  remTog:b=>{const c=remCfg(),k=b.dataset.k;c.on[k]=c.on[k]?0:1;save('profile');remSheet()},
+  remIcs:async()=>{const txt=icsText(),f=new File([txt],'kalorien-buddy-erinnerungen.ics',{type:'text/calendar'});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad/.test(navigator.userAgent)){await navigator.share({files:[f],title:'Erinnerungen'});return}}catch(e){if(e&&e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('Kalender-Datei erstellt – tippe auf „Alle hinzufügen“.')},
+  remPush:async()=>{const c=remCfg();c.push=!c.push;save('profile');remSheet();if(c.push)await remSchedule(true)},
+  redoOb:()=>{const p=prof();st.ob={i:0,d:{name:p.name,sex:p.sex,age:p.age,h:p.h,w:latestWeight(),goal:p.goal,pal:p.pal||1.2,pace:p.pace,bname:p.buddy.name,bud:p.buddy}};render();window.scrollTo(0,0)},
   obNext:()=>obNext(),
   obOpt:b=>{const s=OB[st.ob.i],v=b.dataset.v;st.ob.d[s.k]=isNaN(+v)?v:+v;st.ob.i++;render();window.scrollTo(0,0)},
   obBack:()=>{st.ob.i=Math.max(0,st.ob.i-1);render()},
@@ -1932,6 +1986,7 @@ document.addEventListener('input',e=>{
   else if(t.id==='aq'){st.aq=t.value;renderActs()}
   else if(t.id==='actMin')calcAct();
   else if(t.dataset.wk){const x=st.wk.items[+t.dataset.wk];if(x)x.min=clamp(num(t.value),0,600)}
+  else if(t.dataset.remt){const c=remCfg();c.t[t.dataset.remt]=t.value;save('profile')}
   else if(t.id==='zoomR'){const s=scanReader;if(s&&s.track)s.track.applyConstraints({advanced:[{zoom:+t.value}]}).catch(()=>{})}
   else if(t.id==='rq'){st.rf.q=t.value;clearTimeout(noteT);noteT=setTimeout(()=>{render();const i=$('#rq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350)}
   else if(t.id==='note'){const k=st.day;getDay(k).note=t.value.slice(0,2000);clearTimeout(noteT);noteT=setTimeout(()=>saveDay(k),800)}
@@ -1948,13 +2003,14 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='fBackup'&&t.f
 let lastNudge=Date.now();
 setInterval(()=>{const pp=prof();if(pp&&pp.fast&&pp.fast.on&&pp.fast.start&&st.tab==='heute'&&!sheetOpen()&&!st.ob&&document.activeElement.tagName!=='TEXTAREA')render()},60000);
 setInterval(()=>{const p=prof();if(!p||p.reminders===false||st.ob||document.hidden)return;const d=getDay(dk()),pl=curPlan(),h=new Date().getHours();
-  if(Date.now()-lastNudge>45*60000&&h>=8&&h<22&&d.water+400<pl.water*clamp((h-8)/13,0,1)){lastNudge=Date.now();toast(`${p.buddy.name}: Trink ein Glas Wasser!`,'+1 Glas',()=>A.water({dataset:{n:250}}))}},60000);
+  if(Date.now()-lastNudge>45*60000&&h>=8&&h<22&&d.water+400<pl.water*clamp((h-8)/13,0,1)){lastNudge=Date.now();toast(`${p.buddy.name}: Trink ein Glas Wasser!`,'+1 Glas',()=>A.water({dataset:{n:250}}))}
+  else if(Date.now()-lastNudge>60*60000){const m=h>=10&&h<12&&!d.meals.fr.length?'fr':h>=14&&h<16&&!d.meals.mi.length?'mi':h>=20&&h<22&&!d.meals.ab.length?'ab':'';if(m){lastNudge=Date.now();toast(`${p.buddy.name}: Schon ${MEALN[m]} gegessen? Trag es kurz ein!`,'Eintragen',()=>searchSheet(m))}}},60000);
 
 (async()=>{try{const q=new URLSearchParams(location.search).get('icon');if(q){const o=b64u.dec(q);const u=await iconPNG(o.c,{...BASE,...(o.b||{})},180);LS.set('icon',u)}}catch(e){}setIconLinks(LS.get('icon'))})();
 const afterLoad=()=>{const q=new URLSearchParams(location.search),w=q.get('water');if(w!=null&&prof()){applyHealthWater(parseWater(w));q.delete('water');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}catch(e){}}};
 const xStart=()=>{try{if(prof()&&xCands().length)setTimeout(()=>{if(!DB.raw.length)loadDB();else backfillX()},2500)}catch(e){}};
-initStore().then(()=>{render();afterLoad();healthSync();xStart()},()=>{loadLocal();render();afterLoad();healthSync();xStart()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&prof()&&hsTopic()&&Date.now()-((prof().hsync||{}).last||0)>60000)healthSync()});
+initStore().then(()=>{render();afterLoad();healthSync();xStart();remSchedule()},()=>{loadLocal();render();afterLoad();healthSync();xStart();remSchedule()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&prof()&&(prof().rem||{}).push)remSchedule();if(!document.hidden&&prof()&&hsTopic()&&Date.now()-((prof().hsync||{}).last||0)>60000)healthSync()});
 setInterval(()=>{if(!document.hidden&&prof()&&hsTopic())healthSync()},300000);
 }
 </script>
