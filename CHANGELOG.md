@@ -7,6 +7,16 @@
 3. **Wasserflasche (optional):** Beim Wasser auf „Flasche?“ tippen und der Anleitung für den Kurzbefehl folgen.
 4. **Neues App-Icon (optional):** Buddy → „App-Icon gestalten“. Die Schritte stehen dort. Wichtig: das alte Icon erst löschen, wenn die Sicherung in der neuen App eingefügt ist.
 
+## Neu (Dezember 2026, Teil 3)
+
+- **Produktdatenbank neu:** 339.701 Produkte, davon 305.000 mit Zucker, Ballaststoffen, gesättigten Fettsäuren und Salz (aus Open Food Facts). Deine alten Einträge bekommen ihre Zuckerwerte automatisch nachgetragen. Für den Rest gibt es in „Details“ den Knopf „Fehlende Zuckerwerte schätzen lassen“.
+- **Rezepte:** 25.000 Rezepte mit Nährwerten pro Portion, davon 9.800 asiatische. Filter nach Küche (Koreanisch, Japanisch, Chinesisch, Thai, Vietnamesisch, Indisch …) und nach kcal. Deutsche Suchwörter funktionieren auch („Hähnchen“ findet „chicken“). „Auf Deutsch & in Gramm“ übersetzt per KI.
+- **34 eigene ⭐ Buddy-Rezepte:** kalorienarm, deutsch, z. B. Korean Fried Chicken (375 kcal), Biang-Biang-Nudeln (380 kcal), Tonkatsu aus dem Ofen (400 kcal), Bibimbap, Japchae, Ramen, Gyoza, Pad Thai, Pho, Kimbap.
+- **Video-Workouts:** 108 beliebte YouTube-Workouts (Pilates, Yoga, Home, Slimming, Cardio & Tanz, Dehnen). Sie laufen direkt in der App, und am Ende werden die Kalorien eingetragen. Eigene Videos per Link, die KI schaut sie sich an und schätzt Übungen und Kalorien.
+- **Abnehm-Rechnung:** Dein Ziel geht jetzt davon aus, dass du keinen Sport machst (Alltag „sitzend“). Eingetragener Sport kommt automatisch dazu.
+- **Fasten:** 12:12, 14:10, 16:8, 18:6, 20:4, 23:1 mit Essfenster. Dazu Infos zu 5:2 und Eat-Stop-Eat.
+- **Erinnerungen:** über den Kalender (zuverlässig, auch wenn die App zu ist) oder als Push über die ntfy-App, plus Hinweise in der App.
+
 ## Neu: Zucker, Ballaststoffe, gesättigte Fettsäuren, Salz
 
 - **Startseite:** neue Balken für Zucker (mit Tageslimit, wird orange und dann rot mit ⚠︎) und Ballaststoffe.

@@ -16,6 +16,8 @@ Die Nutzerin nutzt sie auf dem iPhone als Home-Bildschirm-App (Safari). Sprache 
 - `index.html`: die komplette App in einer Datei (HTML, CSS, JS, kein Build-Schritt). Ein großer `<script>`-Block am Ende, in `{ }` gekapselt.
 - `db/s0.csv` … `db/s6.csv`: Produktsuche, ~335.000 Produkte aus Open Food Facts (DE/AT/CH, Lizenz ODbL), nach Beliebtheit sortiert. Format pro Zeile: `barcode|name|marke|kcal|eiweiß|kh|fett|portion_g` (Werte pro 100 g).
 - `db/b/0.csv` … `db/b/9.csv`: dieselben Produkte nach letzter Barcode-Ziffer aufgeteilt, für schnelles Nachschlagen.
+- Seit Dez. 2026 (DB-Version `DBV='2'`): Zeilen haben zusätzlich `|zucker|ballaststoffe|ges_fett|salz` (pro 100 g, leer = unbekannt). Neu gebaut aus `openfoodfacts/product-database` (Hugging Face, `food.parquet`) mit allen alten Barcodes plus neuen DE/AT/CH-Produkten. Bei neuem Datenstand `DBV` erhöhen (iOS-Cache).
+- `db/r/idx.json` + `db/r/d0.json` … `d24.json`: 25.000 Rezepte aus Food.com (Hugging Face: `Karo8870/food.com-parsed-dataset` für Zutaten/Nährwerte pro Portion + `Cassiedu66/ai-blessed_raw_recipes` für die Schritte, über den Namen verbunden). idx: `[n,name,küche,mahlzeiten,kcal,p,c,f,zucker,ballast,min,tags]`, dN: `{n:[portionen,zutaten[[menge,einheit,name,info]],schritte,ges_fett,salz,mahlzeiten]}`. Englisch; KI übersetzt auf Wunsch (`P_TRANS`, Cache `kb:rtr`). Version `RV`.
 - `manifest.webmanifest`, `icon-*.png`: PWA-Icon und Name („Buddy“).
 
 ## Wichtige Teile im Code
@@ -32,6 +34,12 @@ Die Nutzerin nutzt sie auf dem iPhone als Home-Bildschirm-App (Safari). Sprache 
 - **Minispiele**: `GAMES` (10) + `GPLAY[id](S,A)` im Vollbild `#gm`; `gStart()` liefert Helfer `S.add/later/every/timed/end`. `?gtest=1` verkürzt Spiele auf 4 s (nur für Tests). Tests mit „richtig spielendem“ Bot (t15) und in voller Länge, nicht nur mit Zufallsklicks.
 - **Kalender**: `calSheet()` (Datum oben antippen), Wischen links/rechts auf „Heute“ wechselt den Tag.
 - **Zusatz-Nährstoffe**: Einträge haben optional `su` (Zucker), `fi` (Ballaststoffe), `sf` (gesättigte Fettsäuren), `sa` (Salz), alles in g. Fehlend = unbekannt (nicht 0), `totals().miss` zählt fehlende. Helfer `XN`, `xv()`, `xs(obj,faktor)`. Quellen: FOODS (eigene Werte), Open Food Facts live (`offLookup`, auch für DB-Treffer in `amountSheet`, weil `db/*.csv` keinen Zucker hat), KI-Prompts, Nährwerttabelle, manuell, eigene Rezepte. Limits in `plan()`: `su` = `p.sugarMax` oder 10 % kcal/4 (min. 30 g), `fi` 30 g, `sf` 10 % kcal/9, `sa` 6 g. Gute-Makros-Belohnung verlangt auch Zucker ≤ 25 % kcal; Bonus „Gestern Zucker im Limit“.
+- **Rezepte**: `ASIAN` (34 eigene, deutsch, kalorienarm, mit Zucker/Ballaststoffen, Feld `cu` Küche), `RECIPES` (42), DB (`loadRDB`, `rdbDetail`, `dbRecipeSheet`). Filter: Küche `st.rf.cu` (`CUIS`), `st.rf.kmax`, deutsche Suchwörter über `DE2EN`. Liste zeigt 60, „Mehr zeigen“.
+- **Abnehm-Plan**: Grundbedarf = Mifflin-St-Jeor × `p.pal` (Alltag OHNE Sport, Standard 1,2, `PALS`). Eingetragener Sport wird netto addiert (`p.sportAdd !== false`, Standard an). Alte Profile ohne `pal` bekommen 1,2 und einmalig die Karte „Neu berechnet“ (`p.palSeen`).
+- **Fasten**: `FASTS` (12:12 … 23:1), `p.fast={on,h,win,start}`, `fastWin()`; 5:2/Eat-Stop-Eat nur als Info (unter Sicherheitsgrenze).
+- **Erinnerungen**: Web-Apps können ohne Server nicht benachrichtigen, wenn sie zu sind. Daher `remSheet()`: Kalender-Datei (`icsText()`, tägliche VEVENTs mit VALARM) und Push über ntfy (`remSchedule()`, Thema `p.rem.topic`, `?at=` max. 3 Tage im Voraus, schon geplante in `kb:remsched`). In der App: Wasser- und Mahlzeiten-Hinweise.
+- **Video-Workouts**: `VIDEOS` (108 geprüfte, einbettbare YouTube-Videos, `[id,titel,kanal,min,met,kat]`), eigene in `workouts().videos`. Player über YouTube-IFrame-API (`videoOpen`), zählt nur echte Abspielzeit, trägt beim Ende/„Fertig“ ein (`videoFinish`, min. 2 Min.). KI-Analyse: Gemini mit `file_data.file_uri` = YouTube-Link (`videoAnalyze`, `P_VIDEO`, MET-Cache `kb:vmet`). `askAI/askGemini(prompt, blob, opt)` mit `opt.fileUri/per/total`.
+- **Zucker nachtragen**: `backfillX()` trägt fehlende Werte alter Einträge aus DB/FOODS nach (nur wenn kcal zur Menge passen); `xEst` schätzt den Rest per KI.
 - **Extras**: `weekCard()`, `nutriSheet()`, `mealMenu()`/`copyEntries()`, Favoriten in `products().favs`, Fasten-Timer `p.fast`.
 - **Barcode**: Eigener Live-Scan-Loop (`liveScan`: getUserMedia 1920×1080, Autofokus, Zoom/Licht falls `getCapabilities`, BarcodeDetector falls vorhanden, sonst ZXing auf Ausschnitten/gedreht/Kontrast via `frameCanvas`), Foto: `decodeImage()` mit vielen Varianten, dann KI. Nachschlagen: eigene Produkte → `db/b/*.csv` → Open-Food-Facts-API live → Nährwerttabelle fotografieren.
 - **Plan**: `plan()` nach Mifflin-St-Jeor, max. 1 % Körpergewicht/Woche, max. 25 % Defizit, Untergrenze 1200/1500 kcal, Warnung unter BMI 18,5, keine Diät unter 18 Jahren. Diese Sicherheitsgrenzen nicht entfernen.
@@ -41,6 +49,7 @@ Die Nutzerin nutzt sie auf dem iPhone als Home-Bildschirm-App (Safari). Sprache 
 
 ## Testen
 
+- Umgebung `mampfi-pal` (Claude-Code-Cloud) hat Zugriff auf huggingface.co (+ CDN), static/world.openfoodfacts.org und www.youtube.com, für Daten-Updates.
 - Kein lokaler Server erlaubt: Playwright liefert Dateien per `page.route` aus (Host `app.test`), Gemini wird gemockt, ZXing aus `npm pack @zxing/library@0.21.3`. iPhone-13-Emulation.
 - Nach dem Laden ~1,5 s warten (die App wartet auf `window.claude`).
 
