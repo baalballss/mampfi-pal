@@ -1,0 +1,77 @@
+# Was ist neu? (Dezember 2026)
+
+## Was du selbst tun musst
+
+1. **App frisch laden:** In Safari `https://baalballss.github.io/mampfi-pal/?v=20` öffnen (sonst zeigt das iPhone die alte Version). Die Home-Bildschirm-App einmal ganz schließen und neu öffnen.
+2. **Vorher eine Sicherung machen** (Buddy → Datensicherung → „Sicherung kopieren“) – nur zur Sicherheit, die Updates löschen keine Daten.
+3. **Wasserflasche (optional):** Beim Wasser auf „Flasche?“ tippen und der Anleitung für den Kurzbefehl folgen.
+4. **Neues App-Icon (optional):** Buddy → „App-Icon gestalten“. Die Schritte stehen dort. Wichtig: das alte Icon erst löschen, wenn die Sicherung in der neuen App eingefügt ist.
+
+## Fertig
+
+1. **KI schneller und zuverlässiger**
+   - Das Denken (Thinking) ist bei Gemini ausgeschaltet. Lehnt ein Modell das ab, frage ich es automatisch ohne.
+   - Höchstens 20 Sekunden pro Modell (bei Fotos 28). Danach kommt das nächste, als zweites immer ein „Flash-Lite“-Modell. Spätestens nach ca. 75 Sekunden gibt es eine Antwort oder eine verständliche Meldung.
+   - Langsame „Pro“-Modelle werden nicht mehr benutzt. Die Prompts sind kürzer.
+   - Beim Laden gibt es jetzt einen Fortschrittsbalken und einen „Abbrechen“-Knopf.
+   - Klappt die Schätzung nicht, kannst du direkt „Nochmal versuchen“ oder „Selbst eintragen“ tippen.
+2. **Barcode-Scanner**
+   - Höhere Kamera-Auflösung und Dauer-Autofokus. Zoom (startet leicht vergrößert) und Taschenlampe, wenn das iPhone es erlaubt.
+   - Pro Sekunde viele Leseversuche: Ausschnitt, ganzes Bild, gedreht, mit mehr Kontrast.
+   - Mehr Formate: EAN-13/8, UPC, Code 128/39, ITF. Die Prüfziffer wird kontrolliert.
+   - Fotos werden in vielen Varianten gelesen: Größen, Drehung, Ausschnitte, Kontrast. Erst danach fragt die App die KI.
+3. **Bei jeder Mahlzeit:** Das Plus öffnet jetzt Barcode, Foto, Sprechen und Suchen. Alles landet automatisch in dieser Mahlzeit.
+4. **Eintragen per Sprache:** Mikrofon-Knopf beim großen Plus, auf der Startseite und bei jeder Mahlzeit.
+   - Die App nutzt die Spracherkennung von Safari. Geht das nicht, nimmt sie auf und schickt die Aufnahme an Gemini.
+   - Du kannst auch tippen oder das Mikrofon der Tastatur nutzen.
+   - Die KI erkennt Lebensmittel, Mengen, Marken und Mahlzeit. Danach sucht die App erst in deinen Produkten, den Grundnahrungsmitteln und der Produktdatenbank. Du siehst alles zum Bestätigen und kannst die Mahlzeit pro Eintrag ändern.
+5. **Bewegung:**
+   - Über 100 Übungen und Sportarten in 9 Gruppen, der Verbrauch wird mit MET-Werten aus deinem Gewicht berechnet.
+   - 9 fertige Workouts, eigene Workouts speichern und bearbeiten.
+   - Freitext mit KI-Schätzung.
+   - Der Verbrauch steht in der Tagesübersicht.
+6. **Anpassung (alles selbst gezeichnet):**
+   - 14 Themes, z. B. Sakura, Zuckerwatte, Bubble Tea, Sternennacht, Kawaii Goth.
+   - 20 Hintergrund-Motive, z. B. Sakura, Onigiri, Pfötchen, Mond & Sterne.
+   - 10 Farbverläufe und 16 Akzentfarben.
+   - Icon-Stile für die Knöpfe: Linie, Dick, Pastell, Kawaii mit Gesicht.
+   - Karten-Deko: Washi-Tape, gestrichelt, Sticker-Rand, wolkig.
+   - 18 Sticker, bis zu 4 kleben auf der Startseite.
+   - Anime-Schrift „Pop“.
+   - **App-Icon-Designer:** Buddy, Hintergrund, Muster, Rahmen und Sticker wählen, daraus wird das Icon. Mit Anleitung und „Icon-Link“ für Safari.
+7. **Wasserflasche (WaterH):** Die WaterH-App schreibt laut Beschreibung Wasser in Apple Health. Ein Kurzbefehl liest die heutige Summe aus Health.
+   - **Home-Bildschirm-App:** Der Kurzbefehl kopiert den Wert. Dann in Buddy auf „Aus Health einfügen“ tippen.
+   - **Safari:** Ein Link mit `?water=1500` geht auch, öffnet sich aber immer in Safari, und Safari hat einen eigenen Speicher.
+   - Die Anleitung steht in der App. Buddy übernimmt immer den größeren Wert, es geht nichts verloren.
+8. **Haustier als Buddy:** Buddy → „Haustier-Foto“. Gemini erkennt Tierart, Rasse, Farben, Ohren, Fell und Muster und baut daraus den Buddy. Du kannst ihn danach weiter anpassen, und „Rückgängig“ geht auch.
+
+**Extra (wie bei Yazio, MyFitnessPal und Lifesum):**
+- Wochenübersicht im Fortschritt
+- „↺ Wie gestern“ bei leeren Mahlzeiten
+- Lieblingsmahlzeiten
+- Mahlzeit kopieren (auch nach morgen) oder ganz löschen, mit Rückgängig
+- Nährstoff-Details (Ring antippen)
+- Fasten-Timer (unter Buddy einschalten, 12:12, 14:10 oder 16:8)
+
+**Behobene Fehler:**
+- „Fragen neu beantworten“ hat Design, Startseiten-Einstellungen usw. gelöscht.
+- Der Diagramm-Hinweis wurde abgeschnitten.
+- „1 Sterne“ heißt jetzt „1 Stern“.
+- Lange Theme-Namen passten nicht in die Kästchen.
+- Beim allerersten Start gibt es jetzt „Ich habe eine Sicherung“.
+
+## Selbst entschiedene Punkte
+
+- **Sport-Kalorien werden standardmäßig nicht zum Tagesziel addiert,** weil dein Aktivitätslevel schon Sport enthält und du sonst doppelt zählen würdest. Unter Buddy → App-Design kannst du es einschalten. Dann kommt nur der Mehrverbrauch dazu.
+- Auf der Startseite steht bei den Schnell-Knöpfen jetzt „Sprechen“ statt „Rezept“. Rezepte sind weiter unten in der Leiste und beim großen Plus.
+- Der Bewegungs-Bereich steht unter den Mahlzeiten, weil Essen wichtiger ist.
+- Wasser aus Health: Buddy übernimmt den größeren Wert und überschreibt nie nach unten.
+
+## Was nicht ging und warum
+
+- **Apple Health direkt lesen:** Eine Web-App darf das nicht. Deshalb der Weg über die Kurzbefehle-App.
+- **Kurzbefehl öffnet die Home-Bildschirm-App direkt mit dem Wert:** iOS öffnet Links aus Kurzbefehlen immer in Safari. Deshalb der Weg über die Zwischenablage (ein Tipp plus „Einfügen“ bestätigen).
+- **Icon automatisch tauschen:** iOS übernimmt ein Icon nur beim Hinzufügen zum Home-Bildschirm.
+- **Taschenlampe und Zoom beim Scanner:** Die Knöpfe erscheinen nur, wenn Safari sie auf deinem iPhone erlaubt.
+- **Spracherkennung in der Home-Bildschirm-App:** Je nach iOS-Version gibt es sie dort nicht. Dann nimmt die App automatisch auf und schickt die Aufnahme an Gemini (braucht den Gemini-Schlüssel), oder du nutzt das Tastatur-Mikrofon.
+- **Nicht auf einem echten iPhone getestet:** Kamera, Mikrofon und Kurzbefehle. Getestet habe ich mit einem iPhone-großen Test-Browser und simulierter KI (alle Tabs, Knöpfe, Hell/Dunkel, Fehlerfälle, alte Daten, Sicherung). Wenn auf dem Handy etwas hakt, sag einfach Bescheid.

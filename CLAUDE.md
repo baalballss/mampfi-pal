@@ -20,18 +20,28 @@ Die Nutzerin nutzt sie auf dem iPhone als Home-Bildschirm-App (Safari). Sprache 
 
 ## Wichtige Teile im Code
 
-- **Speicher**: `S.cache` + `save(key)` / `loadLocal()`. Daten-Keys in localStorage mit Präfix `kb:`: `profile`, `weights`, `products`, `myrecipes`, `log-YYYY-MM` (Tagebuch pro Monat: Mahlzeiten fr/mi/ab/sn, Wasser, Stimmung, Notiz). Einstellungs-Keys (`kb:gkey`, `kb:gmodel`, `kb:gauto`) sind **keine** JSON-Daten. `loadLocal()` lädt deshalb nur die Daten-Keys (ein früherer Bug hat beim Parsen des Schlüssels alle Daten nicht geladen).
+- **Speicher**: `S.cache` + `save(key)` / `loadLocal()`. Daten-Keys in localStorage mit Präfix `kb:`: `profile`, `weights`, `products` (auch `favs` = Lieblingsmahlzeiten), `myrecipes`, `workouts`, `log-YYYY-MM` (Tagebuch pro Monat: Mahlzeiten fr/mi/ab/sn, Wasser, Stimmung, Notiz, `act` = Aktivitäten). Neue Daten-Keys müssen in **beiden** Regexen (`loadLocal`, `restoreJSON`) ergänzt werden. Einstellungs-Keys (`kb:gkey`, `kb:gmodel`, `kb:gauto`, `kb:icon` = PNG-Data-URL des App-Icons) sind **keine** JSON-Daten. `loadLocal()` lädt deshalb nur die Daten-Keys (ein früherer Bug hat beim Parsen des Schlüssels alle Daten nicht geladen).
 - **Läuft in zwei Umgebungen**: Als Claude-Artefakt (dann `window.claude` vorhanden, `IN_CLAUDE=true`, Claude-Datenbank und Claude-KI über `claude.use('db'|'sample')`) und als normale Webseite (GitHub Pages, localStorage, Gemini). Code muss in beiden funktionieren.
-- **KI**: `askAI(prompt, blob)` → in Claude `askClaudeOnly`, sonst `askGemini`. Gemini: REST `generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key=…` mit `Content-Type: text/plain` (kein CORS-Preflight). Neue Google-Schlüssel beginnen mit `AQ.` (mit Punkt!), alte mit `AIza`. `geminiModels()` holt die erlaubten Modelle und wählt automatisch Flash-Modelle. Bei 5xx/leer/ungültig wird das nächste Modell probiert, danach eine zweite Runde nach 2,5 s.
-- **Prompts**: `P_FOOD` (Essensfoto), `P_TEXT` (Text-Schätzung aus der Suche), `P_LABEL` (Nährwerttabelle), `P_CODE` (Barcode-Ziffern), `P_RECIPE`. Alle verlangen nur JSON.
-- **Barcode**: Live-Scanner mit ZXing (`liveScan`, nur außerhalb von Claude), sonst Foto + Dekodierung. Nachschlagen: eigene Produkte → `db/b/*.csv` → Open-Food-Facts-API live → Nährwerttabelle fotografieren.
+- **KI**: `askAI(prompt, blob)` → in Claude `askClaudeOnly`, sonst `askGemini`. Gemini: REST `generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key=…` mit `Content-Type: text/plain` (kein CORS-Preflight). Neue Google-Schlüssel beginnen mit `AQ.` (mit Punkt!), alte mit `AIza`. `geminiModels()` holt die erlaubten Modelle (nur Flash, keine Pro). Reihenfolge: bestes Flash, dann ein Flash-Lite, dann Rest. `thinkCfg()` schaltet Denken ab (2.5: `thinkingBudget:0`, 3.x: `thinkingLevel:'minimal'`); bei 400 mit „think“ wird ohne wiederholt (`NOTHINK`). 20 s pro Modell (Foto 28 s), Gesamtlimit 75/100 s, zweite Runde nur bei Überlastung. Fortschritt über `aiProg()`, Abbrechen über `st.job` (`loading()` legt es an, `closeSheet()` bricht ab, Fehler-Code `cancel` stillschweigend ignorieren). `blob.type` wird als mime_type geschickt (auch Audio/WAV).
+- **Prompts**: `P_FOOD` (Essensfoto), `P_TEXT` (Text-Schätzung), `P_LABEL` (Nährwerttabelle), `P_CODE` (Barcode-Ziffern), `P_RECIPE`, `P_VOICE` (Sprache/Text → Lebensmittel mit Mahlzeit), `P_ACT` (Bewegung → MET), `P_PET` (Haustier-Foto → Buddy-Parameter). Alle verlangen nur JSON.
+- **Sprache**: `voiceSheet(meal)`, `micGo()` (Safari `webkitSpeechRecognition`, sonst `MediaRecorder` → `toWav()` → Gemini), `voiceRun()`, `localMatch()` (eigene Produkte → FOODS → DB nur bei Marke, nur wenn kcal plausibel). Ergebnis in `aiSheet()` mit `st.ai.voice` (Mahlzeit pro Eintrag).
+- **Bewegung**: `ACTS` (MET-Liste), `WORKOUTS`, `actSheet()`, `addAct()`, kcal = MET × kg × h. `p.sportAdd` addiert nur Netto (MET−1) zum Ziel (`dayGoal()`), Standard aus.
+- **Design**: `THEMES`, `GRADS`, `PATS`/`patCSS()`, `STK` (Sticker), `ICSTYLE`/`KFACE` (Kawaii-Icons), `p.deco`, `iconSVG()`/`iconPNG()` (App-Icon), `?icon=<base64url>` setzt Icon in frischem Safari-Kontext. Alles selbst gezeichnet, keine fremden Figuren.
+- **Wasser aus Health**: `parseWater()`, `applyHealthWater()` (nimmt nur größere Werte), `?water=` beim Start, „Aus Health einfügen“ liest die Zwischenablage. Anleitung in `healthSheet()`.
+- **Extras**: `weekCard()`, `nutriSheet()`, `mealMenu()`/`copyEntries()`, Favoriten in `products().favs`, Fasten-Timer `p.fast`.
+- **Barcode**: Eigener Live-Scan-Loop (`liveScan`: getUserMedia 1920×1080, Autofokus, Zoom/Licht falls `getCapabilities`, BarcodeDetector falls vorhanden, sonst ZXing auf Ausschnitten/gedreht/Kontrast via `frameCanvas`), Foto: `decodeImage()` mit vielen Varianten, dann KI. Nachschlagen: eigene Produkte → `db/b/*.csv` → Open-Food-Facts-API live → Nährwerttabelle fotografieren.
 - **Plan**: `plan()` nach Mifflin-St-Jeor, max. 1 % Körpergewicht/Woche, max. 25 % Defizit, Untergrenze 1200/1500 kcal, Warnung unter BMI 18,5, keine Diät unter 18 Jahren. Diese Sicherheitsgrenzen nicht entfernen.
 - **Buddy**: `buddySVG()` ist ein SVG-Generator mit 26 Tierarten (`SP`), Rassen-Vorlagen, Farben, Ohren, Fell, Muster usw. Accessoires werden mit Sternen freigeschaltet (`ACCS`).
 - **Design**: Akzentfarbe, Hell/Dunkel, Hintergrundmuster, Schrift, Größe, Startseiten-Bereiche ein/aus (`applyLook()`, `renderMe()`).
 - **Rezepte**: 42 eingebaute (`RECIPES`), eigene, und Import per JSON-„Rezept-Code“ (`importRecipes`).
 
+## Testen
+
+- Kein lokaler Server erlaubt: Playwright liefert Dateien per `page.route` aus (Host `app.test`), Gemini wird gemockt, ZXing aus `npm pack @zxing/library@0.21.3`. iPhone-13-Emulation.
+- Nach dem Laden ~1,5 s warten (die App wartet auf `window.claude`).
+
 ## Offene Punkte / Stand
 
-- Gemini-Test: Schritt 1 (Modellliste) klappte, Schritt 2 lieferte „unavailable“ (Google überlastet). Die neueste Version probiert andere Modelle + zweite Runde. Testen und bei Bedarf weiter verbessern.
-- Im WLAN der Nutzerin wurden Gemini-Anfragen blockiert (Load failed), mit mobilen Daten nicht.
-- Mögliche nächste Features: eigenes App-Icon gestalten, Wochenübersicht, Export als Datei, Erinnerungen.
+- Stand Dez. 2026: siehe CHANGELOG.md. Noch nicht auf echtem iPhone geprüft: Kamera-Scanner (Zoom/Licht), Spracherkennung in der Home-Bildschirm-App, Kurzbefehl-Anleitung (Aktionsnamen), Icon per Data-URL.
+- Im WLAN der Nutzerin wurden Gemini-Anfragen blockiert (Load failed), mit mobilen Daten nicht. Fehlermeldung weist darauf hin.
+- Mögliche nächste Features: Erinnerungen per Kurzbefehl, Export als CSV, Rezepte aus Fotos.

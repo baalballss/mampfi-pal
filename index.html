@@ -105,6 +105,7 @@ nav.tabs .plus svg{width:32px;height:32px}
 @keyframes bob{50%{transform:translateY(-4px)}}
 .ringwrap{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center}
 @media(max-width:380px){.ringwrap{grid-template-columns:1fr}.ringwrap .ring{margin:auto}}
+body.zbig .ringwrap{grid-template-columns:1fr}body.zbig .ringwrap .ring{margin:auto}
 .ring{position:relative;width:170px;height:170px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .ring .c .num{font-size:38px}
@@ -829,7 +830,7 @@ function applyLook(){
   ['bg','card','soft','line','ink','mute'].forEach(v=>{if(th[v]&&(th.dark||!dark))R.style.setProperty('--'+v,th[v]);else R.style.removeProperty('--'+v)});
   const F={rund:['Fredoka','Nunito'],klar:['system-ui','system-ui'],hand:['Patrick Hand','Patrick Hand'],pop:['Mochiy Pop One','Zen Maru Gothic'],maru:['Zen Maru Gothic','Zen Maru Gothic']}[p.font||'rund']||['Fredoka','Nunito'];
   R.style.setProperty('--f1',`"${F[0]}",system-ui,sans-serif`);R.style.setProperty('--f2',`"${F[1]}",system-ui,sans-serif`);
-  document.body.style.zoom=String(clamp(num(p.zoom,1),1,1.3));
+  document.body.style.zoom=String(clamp(num(p.zoom,1),1,1.3));document.body.classList.toggle('zbig',num(p.zoom,1)>1.05);
   const layers=[],sizes=[],pc=patCSS(p.bg||'keins',acc,dark?1.8:1);if(pc){layers.push(pc[0]);sizes.push(pc[1])}
   let gk=p.grad||'keins';if(dark&&gk!=='keins'&&!DARKGR[gk])gk='keins';if(!dark&&DARKGR[gk])gk='keins';
   const g=GRADS[gk];if(g&&g[1]){layers.push(`linear-gradient(165deg,${g.slice(1).join(',')})`);sizes.push('100% 100%')}
