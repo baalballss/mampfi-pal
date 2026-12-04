@@ -7,6 +7,22 @@
 3. **Wasserflasche (optional):** Beim Wasser auf „Flasche?“ tippen und der Anleitung für den Kurzbefehl folgen.
 4. **Neues App-Icon (optional):** Buddy → „App-Icon gestalten“. Die Schritte stehen dort. Wichtig: das alte Icon erst löschen, wenn die Sicherung in der neuen App eingefügt ist.
 
+## Neu: Zucker, Ballaststoffe, gesättigte Fettsäuren, Salz
+
+- **Startseite:** neue Balken für Zucker (mit Tageslimit, wird orange und dann rot mit ⚠︎) und Ballaststoffe.
+- **Ring antippen:** alle Nährstoffe mit Ziel bzw. Limit, auch pro Mahlzeit.
+- **Zucker-Limit einstellen:** unter Buddy → Aussehen & Einstellungen. Automatisch sind es 10 % deiner Kalorien, oder du wählst 25, 35 oder 50 g.
+- **Woher die Werte kommen:**
+  - Grundnahrungsmittel: Werte selbst eingetragen.
+  - Produkte und Barcodes: live von Open Food Facts.
+  - KI-Schätzungen (Foto, Text, Sprache) und Nährwerttabellen: liefert die KI mit.
+  - Manuell: neue Felder für Zucker und Ballaststoffe.
+- Fehlt eine Angabe, zeigt die App ein * bzw. „ohne Angabe“ und zählt sie nicht als 0.
+- **Belohnungen:**
+  - „Super Makros“ gibt es nur noch, wenn das Essen auch nicht zu zuckrig ist.
+  - Neuer Bonus +10 ✨ „Gestern Zucker im Limit“.
+- **Grenze:** Ältere Einträge haben noch keine Zuckerwerte. Die eingebauten Rezepte auch nicht.
+
 ## Neu: Buddy-Zuhause, Minispiele, Belohnungen, Kalender
 
 - **Kalender:** Datum oben antippen → Monatskalender (grüner Punkt = im Ziel). Oder auf „Heute“ nach links/rechts wischen.
