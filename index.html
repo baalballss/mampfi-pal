@@ -704,9 +704,9 @@ function renderToday(){
   ${hide.macros?'':`<div class="card ringwrap">${stkSlot(1)}<div class="ring"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--soft)" stroke-width="16"/><circle cx="85" cy="85" r="${R}" fill="none" stroke="${left<0?'#ff9f1c':'var(--acc)'}" stroke-width="16" stroke-linecap="round" stroke-opacity="${frac>0?1:0}" stroke-dasharray="${(C*frac).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="c"><span class="num">${fmt(Math.abs(left),0)}</span><span class="small mute">${left<0?'kcal drüber':'kcal übrig'}</span><span class="small mute">${fmt(t.kcal,0)} / ${fmt(goalK,0)}</span></div></div>
   <div>${bar('Eiweiß',t.p,pl.p,'#ff7aa2')}${bar('Kohlenhydr.',t.c,pl.c,'#ffc145')}${bar('Fett',t.f,pl.f,'#6ec6f0')}</div></div>`}
   ${hide.quick?'':`<div class="quick"><button data-act="photo">${ic('cam')}Foto</button><button data-act="barcode">${ic('bar')}Barcode</button><button data-act="voice">${ic('mic')}Sprechen</button><button data-act="search">${ic('search')}Suchen</button></div>`}
-  ${hide.water?'':`<div class="card"><div class="row sp"><h3>Wasser</h3><span class="mute small">${fmt(d.water/1000,2)} / ${fmt(pl.water/1000,2)} l</span></div>
+  ${hide.water?'':`<div class="card"><div class="row sp"><h3>Wasser</h3><span class="row" style="gap:6px"><span class="mute small">${fmt(d.water/1000,2)} / ${fmt(pl.water/1000,2)} l</span><button class="btn" style="min-height:36px;padding:0 10px" data-act="healthInfo" aria-label="Wasserflasche verbinden">${p.health?'⚙︎':'Flasche?'}</button></span></div>
    <div class="cups">${Array.from({length:Math.max(cups,full)},(_,i)=>`<button class="cup ${i<full?'full':''}" data-act="cup" data-i="${i}" aria-label="Glas ${i+1}"></button>`).join('')}</div>
-   <div class="row"><button class="btn" data-act="water" data-n="-250">${ic('minus')}</button><button class="btn" data-act="water" data-n="250" style="flex:1;justify-content:center">${ic('plus')} 1 Glas</button><button class="btn" data-act="water" data-n="500">+500</button></div></div>`}
+   ${p.health?`<button class="btn" data-act="healthPaste" style="width:100%;justify-content:center;margin-bottom:8px">💧 Aus Health einfügen</button>`:''}<div class="row"><button class="btn" data-act="water" data-n="-250">${ic('minus')}</button><button class="btn" data-act="water" data-n="250" style="flex:1;justify-content:center">${ic('plus')} 1 Glas</button><button class="btn" data-act="water" data-n="500">+500</button></div></div>`}
   <div class="card">${stkSlot(2)}${MEALS.map(([mk,mn])=>{const a=d.meals[mk];const sum=a.reduce((x,e)=>x+(e.kcal||0),0);return `<div class="meal"><div class="row sp"><h3 style="font-size:19px">${mn}</h3><div class="row"><span class="mute small">${fmt(sum,0)} kcal</span><button class="btn" data-act="addMeal" data-m="${mk}" aria-label="${mn} hinzufügen">${ic('plus')}</button></div></div>${a.map(e=>`<button class="entry" data-act="entry" data-m="${mk}" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b>${e.amt?` <span class="mute small">${esc(e.amt)}</span>`:''}</span><span class="mute">${fmt(e.kcal,0)}</span></button>`).join('')}</div>`}).join('')}</div>
   ${hide.sport?'':`<div class="card"><div class="row sp"><h3>Bewegung</h3><div class="row"><span class="mute small">${burn?'🔥 '+fmt(burn,0)+' kcal':''}</span><button class="btn" data-act="actAdd" aria-label="Bewegung hinzufügen">${ic('plus')}</button></div></div>${dayActs(d).map(a=>`<button class="entry" data-act="actEntry" data-id="${esc(a.id)}"><span><b>${esc(a.name)}</b> <span class="mute small">${a.min} Min</span></span><span class="mute">−${fmt(a.kcal,0)}</span></button>`).join('')||'<p class="small mute" style="margin:6px 0 0">Spazieren, Gym, Tanzen … jede Bewegung zählt!</p>'}${burn&&!p.sportAdd?'<p class="small mute" style="margin:6px 0 0">Wird nicht zum Ziel addiert (einstellbar unter Buddy → App-Design).</p>':''}</div>`}
   ${hide.diary?'':`<div class="card">${stkSlot(3)}<h3>Wie geht's dir?</h3><div class="moods" style="margin:10px 0">${[0,1,2,3,4].map(i=>`<button data-act="mood" data-i="${i}" class="${d.mood===i?'on':''}" aria-label="Stimmung ${i+1}">${face(i)}</button>`).join('')}</div><textarea id="note" placeholder="Kurze Notiz für dein Tagebuch (optional)">${esc(d.note)}</textarea></div>`}`;
@@ -1344,6 +1344,36 @@ function wkEditor(){
 }
 const P_ACT=t=>`Die Person hat sich bewegt: "${String(t).replace(/"/g,"'").slice(0,200)}". Schätze Dauer in Minuten (typisch, falls nicht genannt) und den MET-Wert nach dem Compendium of Physical Activities. Nur JSON: {"name":"kurzer deutscher Name","minutes":30,"met":4}`;
 
+/* ---------- Wasser aus Apple Health (über die Kurzbefehle-App) ---------- */
+function parseWater(t){
+  t=String(t||'').toLowerCase();const m=t.match(/(\d[\d.,\s]*)/);if(!m)return NaN;let s=m[1].replace(/\s/g,'');
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/\.\d{3}$/.test(s))s=s.replace(/\./g,'');
+  let v=parseFloat(s);if(!isFinite(v))return NaN;
+  const after=t.slice(t.indexOf(m[1])+m[1].length);
+  if(/^\s*ml/.test(after))return v;if(/^\s*(l\b|liter)/.test(after)||v<20)v*=1000;return v;
+}
+function applyHealthWater(v,src){
+  if(!(v>=0&&v<=15000)){toast('Das sieht nicht nach einer Wassermenge aus.');return false}
+  const k=dk(),d=getDay(k),before=d.water||0,nv=Math.round(v/10)*10;
+  if(nv<=before){toast(`Health: ${fmt(nv/1000,2)} l. Du hast schon ${fmt(before/1000,2)} l eingetragen, ich lasse es so.`);return true}
+  d.water=nv;d.waterSrc='health';saveDay(k);const p=prof();if(p&&!p.health){p.health=1;save('profile')}
+  st.day=k;render();toast(`💧 ${fmt(nv/1000,2)} l aus ${src||'Apple Health'} übernommen!`);return true;
+}
+function healthSheet(){
+  const url=location.origin+location.pathname;
+  openSheet(`<h2>Wasserflasche verbinden</h2><p class="small">Deine Flaschen-App (z. B. WaterH) kann Wasser in <b>Apple Health</b> schreiben. Eine Web-App darf Health nicht direkt lesen. Ein kleiner <b>Kurzbefehl</b> holt den Wert und gibt ihn an Buddy weiter.</p>
+  <h3 style="margin-top:14px">1. Flaschen-App mit Health verbinden</h3><p class="small">In der WaterH-App: Einstellungen → Apple Health → „Wasser“ schreiben erlauben. Prüfen: Health-App → Durchsuchen → Ernährung → Wasser. Stehen da heutige Werte? Super.</p>
+  <h3 style="margin-top:14px">2. Kurzbefehl bauen (einmalig)</h3><ol class="small" style="padding-left:20px">
+  <li>Öffne die App <b>Kurzbefehle</b> → <b>+</b>. Nenne ihn „Buddy Wasser“.</li>
+  <li>Aktion hinzufügen: <b>„Health-Beispiele suchen“</b>. Tippe auf „Typ“ → <b>Wasser</b>. Filter: <b>Startdatum</b> → <b>ist heute</b>.</li>
+  <li>Aktion: <b>„Statistiken berechnen“</b> → <b>Summe</b> von „Health-Beispiele“.</li>
+  <li>Aktion: <b>„In Zwischenablage kopieren“</b> → wähle „Statistiken“ als Inhalt.</li>
+  <li>Optional als letzte Aktion: <b>„URL öffnen“</b> mit <code style="word-break:break-all">${esc(url)}?water=</code> und dahinter die Variable „Statistiken“. (Das öffnet Buddy in Safari.)</li></ol>
+  <h3 style="margin-top:14px">3. Benutzen</h3><p class="small">Kurzbefehl antippen (Tipp: als Widget auf den Home-Bildschirm legen), dann Buddy öffnen und beim Wasser auf <b>„Aus Health einfügen“</b> tippen. iPhone fragt kurz „Einfügen?“ – bestätigen, fertig.</p>
+  <p class="small mute"><b>Wichtig:</b> Safari und die Buddy-App auf dem Home-Bildschirm haben getrennte Speicher. Der Link mit ?water= öffnet sich immer in Safari. Wenn du Buddy als Home-Bildschirm-App nutzt, nimm deshalb die Zwischenablage („Aus Health einfügen“). Buddy übernimmt immer den größeren Wert, es geht also nichts verloren.</p>
+  <button class="big" data-act="healthPaste">💧 Jetzt aus Zwischenablage einfügen</button>
+  <label class="f">Oder Wert selbst eintragen (ml)</label><div class="row"><input id="hwIn" type="number" inputmode="numeric" placeholder="z. B. 1500"><button class="btn" data-act="healthManual" style="min-height:50px">OK</button></div>`);
+}
 /* ---------- Rezepte ---------- */
 function recipeSheet(r){
   st.add={meal:r.meals.includes(defMeal())?defMeal():r.meals[0]||defMeal(),recipe:r,por:1};
@@ -1429,6 +1459,9 @@ const A={
   wkDel:b=>{st.wk.name=$('#wkN').value;st.wk.items.splice(+b.dataset.i,1);wkEditor()},
   wkSave:()=>{const w=st.wk,n=$('#wkN').value.trim();if(!n||!w.items.length){toast('Bitte Name und mindestens eine Übung.');return}const l=workouts().list,o={id:w.id||'o'+uid(),name:n.slice(0,50),items:w.items.filter(x=>x.min>0)};const i=l.findIndex(x=>x.id===o.id);if(i>=0)l[i]=o;else l.unshift(o);save('workouts');toast('Workout gespeichert!');actSheet('workouts')},
   wkRemove:()=>{const l=workouts().list,i=l.findIndex(x=>x.id===st.wk.id);if(i>=0){const [w]=l.splice(i,1);save('workouts');actSheet('workouts');toast('Workout gelöscht.','Rückgängig',()=>{workouts().list.splice(i,0,w);save('workouts');actSheet('workouts')})}},
+  healthInfo:()=>healthSheet(),
+  healthPaste:async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){healthSheet();setTimeout(()=>toast('Einfügen ging nicht. Trag den Wert unten ein.'),300);return}const v=parseWater(t);if(!isFinite(v)){toast('In der Zwischenablage ist keine Wassermenge. Erst den Kurzbefehl ausführen.');return}if(applyHealthWater(v))closeSheet()},
+  healthManual:()=>{const v=num($('#hwIn').value,NaN);if(applyHealthWater(v,'deiner Eingabe'))closeSheet()},
   sportAdd:()=>{const p=prof();p.sportAdd=!p.sportAdd;save('profile');render()},
   micGo:()=>micGo(),
   voiceGo:()=>voiceGo(),
@@ -1510,7 +1543,8 @@ setInterval(()=>{const p=prof();if(!p||p.reminders===false||st.ob||document.hidd
   if(Date.now()-lastNudge>45*60000&&h>=8&&h<22&&d.water+400<pl.water*clamp((h-8)/13,0,1)){lastNudge=Date.now();toast(`${p.buddy.name}: Trink ein Glas Wasser!`,'+1 Glas',()=>A.water({dataset:{n:250}}))}},60000);
 
 (async()=>{try{const q=new URLSearchParams(location.search).get('icon');if(q){const o=b64u.dec(q);const u=await iconPNG(o.c,{...BASE,...(o.b||{})},180);LS.set('icon',u)}}catch(e){}setIconLinks(LS.get('icon'))})();
-initStore().then(render,()=>{loadLocal();render()});
+const afterLoad=()=>{const q=new URLSearchParams(location.search),w=q.get('water');if(w!=null&&prof()){applyHealthWater(parseWater(w));q.delete('water');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}catch(e){}}};
+initStore().then(()=>{render();afterLoad()},()=>{loadLocal();render();afterLoad()});
 }
 </script>
 </body>
