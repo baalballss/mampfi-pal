@@ -7,6 +7,13 @@
 3. **Wasserflasche (optional):** Beim Wasser auf „Flasche?“ tippen und der Anleitung für den Kurzbefehl folgen.
 4. **Neues App-Icon (optional):** Buddy → „App-Icon gestalten“. Die Schritte stehen dort. Wichtig: das alte Icon erst löschen, wenn die Sicherung in der neuen App eingefügt ist.
 
+## Handy-Design verbessert
+
+- **Rezepte:** nur noch 2 Filterreihen (Mahlzeit, Küche mit Flaggen). kcal und Eigenschaften liegen hinter „⚙︎ Filter“, aktive Filter stehen als Chips mit ✕ darunter. „Code“ ist jetzt unter „+ Eigenes“.
+- Knöpfe werden in seitlich scrollenden Reihen nicht mehr zusammengequetscht.
+- Passt jetzt auch auf kleinen iPhones (375 px) und mit großer Schrift: untere Leiste, Mahlzeit-Auswahl, Bewegungs-Reiter (Übungen, Pläne, Video, KI), Tiernamen, Kalender.
+- Bei hellen Akzentfarben ist die Schrift auf aktiven Knöpfen jetzt dunkel und damit lesbar.
+
 ## Neu (Dezember 2026, Teil 3)
 
 - **Produktdatenbank neu:** 339.701 Produkte, davon 305.000 mit Zucker, Ballaststoffen, gesättigten Fettsäuren und Salz (aus Open Food Facts). Deine alten Einträge bekommen ihre Zuckerwerte automatisch nachgetragen. Für den Rest gibt es in „Details“ den Knopf „Fehlende Zuckerwerte schätzen lassen“.

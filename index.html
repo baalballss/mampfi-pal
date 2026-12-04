@@ -38,11 +38,12 @@ button{cursor:pointer;border:0;background:none}
 #app{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
 .card{background:var(--card);border-radius:24px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
 .mute{color:var(--mute)}.small{font-size:14px}.row{display:flex;gap:10px;align-items:center}.sp{justify-content:space-between}.wrap{flex-wrap:wrap}
-.big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border-radius:18px;background:var(--acc);color:#fff;font-weight:800;font-size:18px}
+.big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border-radius:18px;background:var(--acc);color:var(--onacc,#fff);font-weight:800;font-size:18px}
 .big.ghost{background:var(--soft);color:var(--ink)}
 .btn{min-height:44px;padding:0 16px;border-radius:14px;background:var(--soft);font-weight:700;display:inline-flex;align-items:center;gap:6px}
-.chip{min-height:40px;padding:0 14px;border-radius:999px;background:var(--soft);font-weight:700;font-size:15px;white-space:nowrap}
-.chip.on{background:var(--acc);color:#fff}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;background:var(--soft);font-weight:700;font-size:15px;white-space:nowrap;flex-shrink:0;max-width:100%}
+.btn{flex-shrink:0;white-space:nowrap}.row.wrap>.btn{flex-shrink:1}
+.chip.on{background:var(--acc);color:var(--onacc,#fff)}
 input,select,textarea{width:100%;min-height:50px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:10px 14px;font-size:17px}
 textarea{min-height:90px;resize:vertical}
 label.f{display:block;font-weight:700;margin:12px 0 6px}
@@ -62,9 +63,9 @@ body.deco-wolke .card{border-radius:34px;box-shadow:0 8px 0 var(--soft),var(--sh
 <style>
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);box-shadow:0 -4px 20px rgba(0,0,0,.08);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:none;z-index:20}
 nav.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;align-items:center}
-nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute);min-height:52px;justify-content:center}
+nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:min(12px,3vw);letter-spacing:-.1px;white-space:nowrap;font-weight:700;color:var(--mute);min-height:52px;justify-content:center}
 nav.tabs button.on{color:var(--acc)}
-nav.tabs .plus{width:62px;height:62px;border-radius:50%;background:var(--acc);color:#fff;margin:-26px auto 0;box-shadow:0 8px 20px rgba(255,93,143,.45)}
+nav.tabs .plus{width:62px;height:62px;border-radius:50%;background:var(--acc);color:var(--onacc,#fff);margin:-26px auto 0;box-shadow:0 8px 20px rgba(255,93,143,.45)}
 nav.tabs .plus svg{width:32px;height:32px}
 </style>
 <nav class="tabs" id="tabs"><div class="in">
@@ -87,7 +88,7 @@ nav.tabs .plus svg{width:32px;height:32px}
 #toast button{color:var(--acc2);font-weight:800}
 .pbar{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin:4px auto 8px;max-width:260px}.pbar i{display:block;height:100%;width:3%;background:var(--acc);border-radius:9px;transition:width .3s}
 .scanbox{position:absolute;left:6%;right:6%;top:32%;height:36%;border:3px solid var(--acc);border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}.scanbox i{position:absolute;left:6%;right:6%;top:50%;height:2px;background:var(--acc);box-shadow:0 0 8px var(--acc);animation:scanl 1.6s ease-in-out infinite alternate}@keyframes scanl{from{top:15%}to{top:85%}}
-.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.calday{aspect-ratio:1;border-radius:14px;background:var(--card);font-weight:800;font-size:16px;position:relative;display:flex;align-items:center;justify-content:center}.calday i{position:absolute;bottom:5px;left:50%;width:7px;height:7px;border-radius:50%;transform:translateX(-50%)}.calday.tod{box-shadow:inset 0 0 0 2px var(--acc)}.calday.sel{background:var(--acc);color:#fff}.calday[disabled]{opacity:.3}.cdot{display:inline-block;width:9px;height:9px;border-radius:50%}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.calday{aspect-ratio:1;border-radius:14px;background:var(--card);font-weight:800;font-size:16px;position:relative;display:flex;align-items:center;justify-content:center}.calday i{position:absolute;bottom:5px;left:50%;width:7px;height:7px;border-radius:50%;transform:translateX(-50%)}.calday.tod{box-shadow:inset 0 0 0 2px var(--acc)}.calday.sel{background:var(--acc);color:var(--onacc,#fff)}.calday[disabled]{opacity:.3}.cdot{display:inline-block;width:9px;height:9px;border-radius:50%}
 .coin{background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:6px 14px;font-weight:800;font-size:18px}
 .petroom{text-align:center}.petstage{border-radius:20px;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 8%,var(--card)) 0 74%,var(--soft) 74%);padding:6px 0 2px;margin-bottom:8px}.petbtn{display:block;margin:0 auto}.petbtn:active svg{transform:scale(1.06) rotate(-3deg)}.petroom .mac{text-align:left}
 .quest{padding:9px 0;border-top:1px solid var(--line)}.quest:first-of-type{border:0}.quest.done span:first-child{font-weight:800}
@@ -103,7 +104,7 @@ nav.tabs .plus svg{width:32px;height:32px}
 .bubble2{position:absolute;bottom:-90px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,color-mix(in srgb,var(--acc) 40%,#bfe9ff));opacity:.85;animation:rise linear forwards;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}.bubble2.pop{transform:scale(1.4);opacity:0;transition:.15s}@keyframes rise{to{transform:translateY(-78vh)}}
 .ggrid3,.ggrid4,.ggrid2{display:grid;gap:10px}.ggrid3{grid-template-columns:repeat(3,1fr)}.ggrid4{grid-template-columns:repeat(4,1fr)}.ggrid2{grid-template-columns:repeat(2,1fr)}
 .hole{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 70%,color-mix(in srgb,var(--ink) 25%,var(--soft)) 45%,var(--soft) 47%);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.gcard{aspect-ratio:1;border-radius:14px;background:var(--acc);color:#fff;font:800 28px Fredoka;position:relative}.gcard .front{display:none}.gcard.on{background:var(--card);box-shadow:var(--shadow)}.gcard.on .front{display:flex;justify-content:center}.gcard.on .back{display:none}.gcard.ok{opacity:.55}
+.gcard{aspect-ratio:1;border-radius:14px;background:var(--acc);color:var(--onacc,#fff);font:800 28px Fredoka;position:relative}.gcard .front{display:none}.gcard.on{background:var(--card);box-shadow:var(--shadow)}.gcard.on .front{display:flex;justify-content:center}.gcard.on .back{display:none}.gcard.ok{opacity:.55}
 .spad{aspect-ratio:1;border-radius:28px;opacity:.55;transition:opacity .1s,transform .1s}.spad.lit{opacity:1;transform:scale(1.05);box-shadow:0 0 0 6px rgba(255,255,255,.6)}
 .tbar{position:relative;height:56px;border-radius:28px;background:var(--soft);margin-top:30px;overflow:hidden}.tzone{position:absolute;top:0;bottom:0;background:#7ed39a}.tdot{position:absolute;top:8px;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px #fff}
 .znum{aspect-ratio:1;border-radius:16px;background:var(--card);box-shadow:var(--shadow);font:800 26px Fredoka}.znum.ok{background:var(--ok);color:#fff;opacity:.5}.znum.bad,.shake{animation:shk .25s}@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -138,9 +139,10 @@ body.zbig .ringwrap{grid-template-columns:1fr}body.zbig .ringwrap .ring{margin:a
 .ring .c .num{font-size:38px}
 .mac{margin:8px 0}.mac .row{gap:6px}.mac .bar{height:12px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:4px}.mac .bar i{display:block;height:100%;border-radius:9px}
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.quick button{background:var(--card);box-shadow:var(--shadow);border-radius:20px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:14px}
+.quick button{background:var(--card);box-shadow:var(--shadow);border-radius:20px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:min(14px,3.4vw);padding:0 2px;overflow-wrap:anywhere}
+body.zbig .quick:not(.q3){grid-template-columns:repeat(2,minmax(0,1fr))}body.zbig .seg{grid-template-columns:repeat(2,1fr)!important}
 .quick.q3{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0 10px}.quick.q3 button{min-height:72px;background:var(--soft);box-shadow:none}
-.mic{width:96px;height:96px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;margin:14px auto 6px;box-shadow:0 8px 24px rgba(0,0,0,.15)}.mic svg{width:44px;height:44px}.mic.rec{animation:pulse 1.2s ease-in-out infinite;background:#e23d5b}@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 0 14px rgba(226,61,91,.18)}}
+.mic{width:96px;height:96px;border-radius:50%;background:var(--acc);color:var(--onacc,#fff);display:flex;align-items:center;justify-content:center;margin:14px auto 6px;box-shadow:0 8px 24px rgba(0,0,0,.15)}.mic svg{width:44px;height:44px}.mic.rec{animation:pulse 1.2s ease-in-out infinite;background:#e23d5b}@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 0 14px rgba(226,61,91,.18)}}
 .quick button svg{width:30px;height:30px;color:var(--acc)}
 .cups{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .cup{width:38px;height:46px;border-radius:6px 6px 12px 12px;border:3px solid #6ec6f0;position:relative;overflow:hidden}
@@ -156,13 +158,14 @@ body.zbig .ringwrap{grid-template-columns:1fr}body.zbig .ringwrap .ring{margin:a
 </style>
 
 <style>
-.rgrid{display:grid;gap:10px}
+.rgrid{display:grid;gap:10px}.rbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}.rbar>span{flex:1;min-width:0}.btn.on{background:var(--acc);color:var(--onacc,#fff)}.chip.small{min-height:34px;font-size:14px;padding:0 12px}
+@media(max-width:380px){.rcard{grid-template-columns:44px 1fr auto;gap:10px;padding:10px}.rdot{width:44px;height:44px;font-size:19px}}
 .rcard{display:grid;grid-template-columns:54px 1fr auto;gap:12px;align-items:center;background:var(--card);box-shadow:var(--shadow);border-radius:20px;padding:12px;text-align:left;width:100%}
 .rdot{width:54px;height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:Fredoka;font-size:22px;color:#fff}
 .tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--soft);margin:3px 4px 0 0}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
-.seg button{min-height:46px;border-radius:14px;background:var(--soft);font-weight:800;font-size:14px}
-.seg button.on{background:var(--acc);color:#fff}
+.seg button{min-height:46px;border-radius:14px;background:var(--soft);font-weight:800;font-size:min(14px,3.4vw);padding:0 2px;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere;line-height:1.15}
+.seg button.on{background:var(--acc);color:var(--onacc,#fff)}
 .opt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
 .opt button{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:16px;text-align:left;font-weight:800;min-height:72px}
 .opt button.on{border-color:var(--acc);background:var(--soft)}
@@ -172,7 +175,7 @@ body.zbig .ringwrap{grid-template-columns:1fr}body.zbig .ringwrap .ring{margin:a
 .fig{position:relative;height:220px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
 .sw{width:44px;height:44px;border-radius:50%;border:4px solid transparent}.sw.on{border-color:var(--ink)}
 .accs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.accs button{background:var(--soft);border-radius:16px;padding:6px;font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:center;border:3px solid transparent}
+.accs button{background:var(--soft);border-radius:16px;padding:6px 3px;font-size:min(12px,3vw);line-height:1.15;text-align:center;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere;font-weight:800;display:flex;flex-direction:column;align-items:center;border:3px solid transparent}
 .accs button.on{border-color:var(--acc)}.accs button[disabled]{opacity:.45}
 .ob{min-height:80vh;display:flex;flex-direction:column;justify-content:center}
 .ob h1{font-size:32px;text-wrap:balance;margin:10px 0}
@@ -806,19 +809,22 @@ function filteredRecipes(){const f=st.rf,q=f.q.trim().toLowerCase(),words=q.spli
   const qOk=r=>{if(!words.length)return true;const n=r.low||(r.name+' '+(Array.isArray(r.ing)?r.ing.join(' '):'')).toLowerCase();return words.every(([de,en])=>n.includes(de)||n.includes(en))};
   return allRecipes().filter(r=>(!f.meal||r.meals.includes(f.meal))&&f.tags.every(t=>r.tags.includes(t))&&cuOk(r)&&(!f.kmax||r.kcal<=f.kmax)&&qOk(r))}
 const RCOL={fr:'#ffb347',mi:'#3fae6f',ab:'#7a5cf0',sn:'#ff5d8f'};
+const CUSHORT={asia:'🥢 Asiatisch',kr:'🇰🇷 Korea',jp:'🇯🇵 Japan',cn:'🇨🇳 China',th:'🇹🇭 Thai',vn:'🇻🇳 Vietnam',in:'🇮🇳 Indien',id:'🌴 Indonesien & Co.',as:'🥢 Sonstige'};
 function renderRecipes(){
   const f=st.rf;if(!RDB.idx&&!RDB.loading&&!RDB.failed)setTimeout(loadRDB,0);const all=filteredRecipes(),lim=st.rlim||60,list=all.slice(0,lim);
+  const nf=(f.kmax?1:0)+f.tags.length;
   return `<h1 style="font-size:32px;margin:6px 0 12px">Rezepte</h1>
-  <input id="rq" type="search" placeholder="Suchen, z. B. Linsen" value="${esc(f.q)}">
+  <input id="rq" type="search" placeholder="Suchen, z. B. Hähnchen, Ramen" value="${esc(f.q)}">
   <div class="hscroll" style="margin:12px 0 8px"><button class="chip ${!f.meal?'on':''}" data-act="rmeal" data-m="">Alle</button>${MEALS.map(([k,n])=>`<button class="chip ${f.meal===k?'on':''}" data-act="rmeal" data-m="${k}">${n}</button>`).join('')}</div>
-  <div class="hscroll" style="margin-bottom:8px"><button class="chip ${!f.cu?'on':''}" data-act="rcu" data-c="">Alle Küchen</button>${Object.entries(CUIS).map(([k,n])=>`<button class="chip ${f.cu===k?'on':''}" data-act="rcu" data-c="${k}">${k==='asia'?'🥢 ':''}${n}</button>`).join('')}</div>
-  <div class="hscroll" style="margin-bottom:8px">${[[0,'Alle kcal'],[300,'bis 300 kcal'],[400,'bis 400 kcal'],[500,'bis 500 kcal']].map(([v,n])=>`<button class="chip ${(f.kmax||0)===v?'on':''}" data-act="rkmax" data-v="${v}">${n}</button>`).join('')}</div>
-  <div class="hscroll" style="margin-bottom:14px">${Object.entries(TAGS).map(([k,n])=>`<button class="chip ${f.tags.includes(k)?'on':''}" data-act="rtag" data-k="${k}">${n}</button>`).join('')}</div>
-  <div class="row sp" style="margin-bottom:10px"><span class="mute small">${fmt(all.length,0)} Rezepte${RDB.loading?' · Datenbank lädt …':RDB.failed?' · Datenbank gerade nicht erreichbar':''}</span><span class="row" style="gap:6px"><button class="btn" data-act="rcPaste">Code</button><button class="btn" data-act="newRecipe">${ic('plus')} Eigenes Rezept</button></span></div>
-  <div class="rgrid">${list.map(r=>`<button class="rcard" data-act="recipe" data-id="${esc(r.id)}"><span class="rdot" style="background:${RCOL[r.meals[0]]||'#ff5d8f'}">${esc(r.name[0])}</span><span><b>${esc(r.name)}</b><br><span class="small mute">${r.min?r.min+' Min · ':''}${r0(r.p)} g Eiweiß${r.cu&&CUIS[r.cu]?' · '+CUIS[r.cu]:''}${r.src==='own'?' · eigenes':r.src==='claude'?' · von Claude':r.src==='db'?' · 🇬🇧':''}${r.star?' · ⭐ Buddy-Rezept':''}</span><br>${r.tags.map(t=>`<span class="tag">${TAGS[t]}</span>`).join('')}</span><span class="num" style="font-size:20px">${r0(r.kcal)}<br><span class="small mute" style="font-family:Nunito">kcal</span></span></button>`).join('')||'<p class="mute">Nichts gefunden. Versuch weniger Filter.</p>'}</div>${all.length>lim?`<button class="big ghost" style="margin-top:12px" data-act="rmore">Mehr zeigen (${fmt(all.length-lim,0)} weitere)</button>`:''}
-  <p class="small mute" style="margin-top:16px">⭐ Buddy-Rezepte: kalorienarme deutsche Rezepte. 🇬🇧 = aus der Food.com-Rezeptsammlung (englisch, Nährwerte pro Portion von Food.com). Öffnen → „Auf Deutsch“ übersetzt sie mit der KI und rechnet in Gramm um.</p>
-  <p class="small mute" style="margin-top:8px">Tipp: Bitte Claude im Chat um ein Rezept „als Rezept-Code für meine App“ und füge den Code über „Code“ ein. In der Claude-Version kann Claude Rezepte auch direkt hinzufügen.</p>`;
+  <div class="hscroll" style="margin-bottom:10px"><button class="chip ${!f.cu?'on':''}" data-act="rcu" data-c="">🌍 Alle Küchen</button>${Object.entries(CUSHORT).map(([k,n])=>`<button class="chip ${f.cu===k?'on':''}" data-act="rcu" data-c="${k}">${n}</button>`).join('')}</div>
+  <div class="rbar"><span class="mute small">${fmt(all.length,0)} Rezepte${RDB.loading?' · lädt …':RDB.failed?' · offline':''}</span><button class="btn ${nf?'on':''}" data-act="rFilter">⚙︎ Filter${nf?` (${nf})`:''}</button><button class="btn" data-act="rNew">${ic('plus')} Eigenes</button></div>
+  ${nf?`<div class="row wrap" style="gap:6px;margin:-2px 0 10px">${f.kmax?`<button class="chip on small" data-act="rkmax" data-v="0">bis ${f.kmax} kcal ✕</button>`:''}${f.tags.map(t=>`<button class="chip on small" data-act="rtag" data-k="${t}">${TAGS[t]} ✕</button>`).join('')}</div>`:''}
+  <div class="rgrid">${list.map(r=>`<button class="rcard" data-act="recipe" data-id="${esc(r.id)}"><span class="rdot" style="background:${RCOL[r.meals[0]]||'#ff5d8f'}">${esc(r.name[0])}</span><span><b>${esc(r.name)}</b><br><span class="small mute">${r.min?r.min+' Min · ':''}${r0(r.p)} g Eiweiß${r.cu&&CUSHORT[r.cu]?' · '+CUSHORT[r.cu]:''}${r.src==='own'?' · eigenes':r.src==='claude'?' · von Claude':r.src==='db'?' · 🇬🇧':''}${r.star?' · ⭐':''}</span></span><span class="num" style="font-size:20px;text-align:right">${r0(r.kcal)}<br><span class="small mute" style="font-family:var(--f2)">kcal</span></span></button>`).join('')||'<p class="mute">Nichts gefunden. Versuch weniger Filter.</p>'}</div>${all.length>lim?`<button class="big ghost" style="margin-top:12px" data-act="rmore">Mehr zeigen (${fmt(all.length-lim,0)} weitere)</button>`:''}
+  <p class="small mute" style="margin-top:16px">⭐ = Buddy-Rezept (deutsch, kalorienarm). 🇬🇧 = englisches Rezept aus der Food.com-Sammlung – beim Öffnen „Auf Deutsch“ tippen.</p>`;
 }
+function rFilterSheet(){const f=st.rf;openSheet(`<h2>Filter</h2><label class="f">Kalorien pro Portion</label><div class="row wrap" style="gap:8px">${[[0,'Egal'],[300,'bis 300'],[400,'bis 400'],[500,'bis 500'],[600,'bis 600']].map(([v,n])=>`<button class="chip ${(f.kmax||0)===v?'on':''}" data-act="rkmaxS" data-v="${v}">${n}</button>`).join('')}</div>
+  <label class="f">Eigenschaften</label><div class="row wrap" style="gap:8px">${Object.entries(TAGS).map(([k,n])=>`<button class="chip ${f.tags.includes(k)?'on':''}" data-act="rtagS" data-k="${k}">${n}</button>`).join('')}</div>
+  <button class="big" style="margin-top:18px" data-act="rFilterOk">${fmt(filteredRecipes().length,0)} Rezepte anzeigen</button><button class="big ghost" style="margin-top:10px" data-act="rFilterReset">Filter zurücksetzen</button>`)}
 
 function renderProgress(){
   const p=prof(),pl=curPlan(),w=latestWeight(),s=stats(),start=weights().list[0]?weights().list[0].kg:p.w;
@@ -891,7 +897,7 @@ function renderMe(){
    <p class="small mute">So bekommst du einen kostenlosen Schlüssel: Öffne <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, melde dich mit Google an und tippe auf „Create API key“. Der Schlüssel bleibt nur auf diesem Gerät. Teile ihn mit niemandem und lade ihn nie auf GitHub hoch. Beim Gratis-Zugang darf Google deine Anfragen zur Verbesserung nutzen.</p>
    <label class="f">Gemini-Schlüssel</label><input id="gKey" type="password" autocomplete="off" placeholder="AIza…" value="${esc(LS.get('gkey'))}">
    <label class="f">Modell (leer lassen = automatisch)</label><input id="gModel" placeholder="gemini-flash-latest" value="${esc(LS.get('gmodel'))}">
-   <div class="row" style="margin-top:10px"><button class="btn" data-act="gSave">Speichern</button><button class="btn" data-act="gTest">Testen</button>${LS.get('gkey')?'<button class="btn" data-act="gDel">Löschen</button>':''}</div><p class="small mute" id="gMsg"></p>`)}
+   <div class="row wrap" style="margin-top:10px;gap:8px"><button class="btn" data-act="gSave">Speichern</button><button class="btn" data-act="gTest">Testen</button>${LS.get('gkey')?'<button class="btn" data-act="gDel">Löschen</button>':''}</div><p class="small mute" id="gMsg"></p>`)}
   ${sec('backup','Datensicherung',`<p class="small mute">${S.db?'Deine Daten liegen in deinem Claude-Konto.':'Deine Daten liegen nur auf diesem Gerät. Mach ab und zu eine Sicherung.'} Mit einer Sicherung kannst du auch zwischen der Claude-Version und deiner eigenen Webseite umziehen.</p>
    <div class="row wrap" style="gap:8px"><button class="btn" data-act="bkCopy">Sicherung kopieren</button>${IN_CLAUDE?'':'<button class="btn" data-act="bkFile">Als Datei speichern</button>'}<button class="btn" data-act="bkPaste">Sicherung einfügen</button></div>`)}
   <div class="card"><h3>Erinnerungen 🔔</h3><p class="small mute" style="margin:4px 0 8px">Ans Essen, Wasser, Bewegung und Fasten – auch wenn die App zu ist (über Kalender oder Push).</p><button class="big" data-act="remOpen">Erinnerungen einrichten</button></div>
@@ -919,6 +925,7 @@ function iconDesigner(p){
 function applyLook(){
   const p=prof()||{},R=document.documentElement,th=(THEMES[p.theme]||THEMES.standard)[1],acc=col(p.accent,th.acc||'#ff5d8f');
   R.style.setProperty('--acc',acc);
+  {const x=acc.replace('#',''),L=[0,2,4].map(i=>{const c=parseInt(x.substr(i,2),16)/255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4)}),lum=0.2126*L[0]+0.7152*L[1]+0.0722*L[2];R.style.setProperty('--onacc',lum>0.45?'#2a2233':'#fff')}
   const sysDark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches,dark=th.dark?true:p.mode==='dunkel'||(p.mode!=='hell'&&sysDark);
   R.classList.toggle('mlight',p.mode==='hell'&&!th.dark);R.classList.toggle('mdark',p.mode==='dunkel'||!!th.dark);
   ['bg','card','soft','line','ink','mute'].forEach(v=>{if(th[v]&&(th.dark||!dark))R.style.setProperty('--'+v,th[v]);else R.style.removeProperty('--'+v)});
@@ -1435,7 +1442,7 @@ const dayGoal=(d,pl)=>pl.kcal+(prof().sportAdd!==false?r0(burnedNet(d)):0);
 const wkMin=w=>w.items.reduce((s,x)=>s+x.min,0),wkKcal=w=>w.items.reduce((s,x)=>s+actKcal(actMet(x.name),x.min),0);
 function actSheet(tab){
   st.actTab=tab||st.actTab||'liste';
-  const T=st.actTab,tabs=`<div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['liste','Übungen'],['workouts','Workouts'],['videos','▶ Videos'],['ki','Freitext']].map(([k,n])=>`<button class="${T===k?'on':''}" data-act="actTab" data-k="${k}">${n}</button>`).join('')}</div>`;
+  const T=st.actTab,tabs=`<div class="seg" style="grid-template-columns:repeat(4,1fr)">${[['liste','Übungen'],['workouts','Pläne'],['videos','▶ Video'],['ki','KI']].map(([k,n])=>`<button class="${T===k?'on':''}" data-act="actTab" data-k="${k}">${n}</button>`).join('')}</div>`;
   let body='';
   if(T==='liste')body=`<input id="aq" type="search" placeholder="z. B. Schwimmen, Yoga, Kniebeugen" autocomplete="off" value="${esc(st.aq||'')}"><div class="hscroll" style="margin:10px 0">${['',...ACTCATS].map(c=>`<button class="chip ${(st.acat||'')===c?'on':''}" data-act="acat" data-c="${esc(c)}">${c||'Alle'}</button>`).join('')}</div><div id="ares"></div>`;
   else if(T==='workouts'){const own=workouts().list;body=`${own.length?'<p class="small mute" style="margin:10px 0 0"><b>Deine Workouts</b></p>'+own.map(w=>wkRow(w,true)).join(''):''}<p class="small mute" style="margin:12px 0 0"><b>Fertige Workouts</b></p>${WORKOUTS.map(w=>wkRow(w)).join('')}<button class="big ghost" style="margin-top:12px" data-act="wkNew">${ic('plus')} Eigenes Workout bauen</button>`}
@@ -1665,7 +1672,7 @@ function calSheet(ym){
   let cells='';for(let i=0;i<off;i++)cells+='<span></span>';
   for(let dd=1;dd<=days;dd++){const k=`${st.calM}-${String(dd).padStart(2,'0')}`,d=peekDay(k),fut=k>today,has=hasFood(d),kc=has?totals(d).kcal:0,inG=has&&kc>=dayGoal(d,pl)*0.85&&kc<=dayGoal(d,pl)*1.1;
     cells+=`<button class="calday ${k===st.day?'sel':''} ${k===today?'tod':''}" data-act="calPick" data-k="${k}" ${fut?'disabled':''}>${dd}${has?`<i style="background:${inG?'var(--ok)':'var(--acc)'}"></i>`:''}</button>`}
-  openSheet(`<div class="row sp" style="margin-right:50px"><button class="btn" data-act="calM" data-m="${prev}" aria-label="Voriger Monat">${ic('l')}</button><h2 style="font-size:22px">${first.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</h2><button class="btn" data-act="calM" data-m="${next}" ${canNext?'':'disabled style="opacity:.3"'} aria-label="Nächster Monat">${ic('r')}</button></div>
+  openSheet(`<div class="row sp" style="margin-right:50px"><button class="btn" data-act="calM" data-m="${prev}" aria-label="Voriger Monat">${ic('l')}</button><h2 style="font-size:min(20px,4.3vw);text-align:center">${first.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</h2><button class="btn" data-act="calM" data-m="${next}" ${canNext?'':'disabled style="opacity:.3"'} aria-label="Nächster Monat">${ic('r')}</button></div>
   <div class="calgrid" style="margin-top:12px">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<b class="small mute">${x}</b>`).join('')}${cells}</div>
   <p class="small mute" style="margin:10px 0"><i class="cdot" style="background:var(--ok)"></i> im Ziel &nbsp; <i class="cdot" style="background:var(--acc)"></i> eingetragen</p>
   <button class="big" data-act="calPick" data-k="${today}">Zu heute</button>`);
@@ -1828,7 +1835,7 @@ function renderPet(){
   return `<div class="row sp" style="margin:6px 0 12px"><h1 style="font-size:32px">${esc(s.name)}</h1><span class="coin">✨ ${fmt(q.coins,0)}</span></div>
   <div class="card petroom"><div class="petstage"><button data-act="petPat" class="petbtn" aria-label="Streicheln">${petSVG(p.buddy,190,s)}</button></div><div class="bubble" style="margin-top:4px">${esc(s.msg)}</div>
   ${bar('🍽️ Satt',s.satt,'#ffb347')}${bar('🎈 Spaß',s.fun/100,'#ff6f9f')}${bar('💪 Fit',s.fit,'#7ed39a')}
-  <div class="row" style="margin-top:12px;gap:8px"><button class="btn" style="flex:1;justify-content:center" data-act="quick">🍽️ Füttern</button><button class="btn" style="flex:1;justify-content:center" data-act="petTreat">🍪 Leckerli <span class="small mute">10✨</span></button></div>
+  <div class="row" style="margin-top:12px;gap:8px"><button class="btn" style="flex:1;justify-content:center;white-space:normal;text-align:center" data-act="quick">🍽️ Füttern</button><button class="btn" style="flex:1;justify-content:center;white-space:normal;text-align:center" data-act="petTreat">🍪 Leckerli <span class="small mute">10✨</span></button></div>
   <p class="small mute" style="margin:8px 0 0">Tipp: Alles, was du einträgst, isst ${esc(s.name)} mit. Wie du isst, sieht man ${esc(s.name)} an.</p></div>
   <div class="card"><div class="row sp"><h3>Heutige Aufgaben</h3><span class="small mute">${qs.filter(x=>x[2](d)).length}/3</span></div>${qs.map(([id,t,chk])=>{const done=chk(d),cl=q.today.claimed[id];return `<div class="row sp quest ${done?'done':''}"><span>${done?'✅':'⬜'} ${esc(t)}</span>${cl?'<span class="small mute">+15 ✨ erhalten</span>':done?`<button class="chip on" data-act="qClaim" data-id="${id}">+15 ✨ holen</button>`:'<span class="small mute">+15 ✨</span>'}</div>`}).join('')}
   ${qs.every(x=>q.today.claimed[x[0]])?'<p class="small" style="margin:8px 0 0;font-weight:800">Alle geschafft! Du bist großartig 🌟</p>':'<p class="small mute" style="margin:8px 0 0">Alle 3 geschafft = Bonus-Kapsel geschenkt!</p>'}</div>
@@ -2074,6 +2081,12 @@ const A={
   voiceGo:()=>voiceGo(),
   aiText:()=>{const q=($('#sq')||{}).value||'';if(q.trim().length<2)return;st.ai={mode:'text',q:q.trim(),meal:(st.add&&st.add.meal)||defMeal()};runAI(null,'')},
   rmeal:b=>{st.rf.meal=b.dataset.m;st.rlim=60;render()},
+  rFilter:()=>rFilterSheet(),
+  rkmaxS:b=>{st.rf.kmax=+b.dataset.v;st.rlim=60;rFilterSheet()},
+  rtagS:b=>{const t=st.rf.tags,k=b.dataset.k;st.rf.tags=t.includes(k)?t.filter(x=>x!==k):[...t,k];st.rlim=60;rFilterSheet()},
+  rFilterOk:()=>{closeSheet();render()},
+  rFilterReset:()=>{st.rf.kmax=0;st.rf.tags=[];st.rlim=60;closeSheet();render()},
+  rNew:()=>openSheet(`<h2>Eigenes Rezept</h2><button class="big" data-act="newRecipe">${ic('pen')} Selbst eintragen</button><button class="big ghost" style="margin-top:10px" data-act="rcPaste">Rezept-Code einfügen</button><p class="small mute" style="margin-top:10px">Rezept-Code: Bitte Claude im Chat um ein Rezept „als Rezept-Code für meine App“.</p>`),
   rcu:b=>{st.rf.cu=b.dataset.c;st.rlim=60;render()},
   rkmax:b=>{st.rf.kmax=+b.dataset.v;st.rlim=60;render()},
   rmore:()=>{st.rlim=(st.rlim||60)+60;render()},
