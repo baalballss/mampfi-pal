@@ -1012,7 +1012,7 @@ async function askGemini(prompt,blob){
     if(r.status===400||r.status===401||r.status===403||r.status===429){let t='';try{const er=(await r.json()).error||{};t=(er.message||'')+' '+JSON.stringify(er.details||'')}catch(e){}
       if(r.status===400&&tc&&/think/i.test(t)){NOTHINK.add(m);models.splice(models.indexOf(m)+1,0,m);continue}
       if(/limit: ?0|not found|not supported|model/i.test(t)&&!/API key not valid/i.test(t)){last={code:'model',msg:t.slice(0,160)};continue}
-      if(r.status===429){last={code:'rate_limited',msg:t.slice(0,160)};continue}throw {code:'bad_key',msg:t.slice(0,160)}}
+      if(r.status===429){last={code:'rate_limited',msg:t.slice(0,160)};continue}if(r.status!==400||/api key|API_KEY|permission|unauthori[sz]ed/i.test(t))throw {code:'bad_key',msg:t.slice(0,160)};last={code:'bad_request',msg:m+': '+t.slice(0,140)};continue}
     if(!r.ok){let t='';try{t=((await r.json()).error||{}).message||''}catch(e){}last={code:'unavailable',msg:m+': HTTP '+r.status+' '+String(t).slice(0,100)};continue}
     let j;try{j=await r.json()}catch(e){last={code:job.cancel?'cancel':'parse',msg:'keine JSON-Antwort'};continue}const cand=(j.candidates||[])[0]||{},txt=((cand.content||{}).parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
     if(!txt.trim()){last={code:'empty',msg:m+': '+(cand.finishReason||'')+' '+JSON.stringify(j.promptFeedback||'').slice(0,100)};continue}
@@ -1047,6 +1047,7 @@ function aiErr(e){const c=e&&e.code;return {
   parse:'Gemini hat geantwortet, aber nicht im erwarteten Format.',
   not_granted:'Die KI ist hier nicht verfügbar. Erlaube den Zugriff oder trag unter „Buddy“ → „KI“ einen Gemini-Schlüssel ein.',
   no_images:'Bilder sind hier gerade nicht möglich.',
+  bad_request:'Gemini konnte mit der Anfrage nichts anfangen. Versuch es nochmal oder tippe den Text ein.',
   unavailable:'Gemini ist gerade überlastet. Versuch es in ein paar Minuten nochmal.',
   rate_limited:'Kurz Pause, das Tageslimit oder zu viele Anfragen. Versuch es später nochmal.'}[c]||'Das hat leider nicht geklappt. Versuch es nochmal, mit mehr Licht und näher dran.'}
 
@@ -1189,19 +1190,22 @@ async function micGo(){
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});v.stream=stream;const chunks=[];
     const mr=new MediaRecorder(stream);v.mr=mr;mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
     mr.onstop=async()=>{try{stream.getTracks().forEach(t=>t.stop())}catch(e){}v.mr=null;v.stream=null;clearTimeout(v.to);micUI(false);if(mr.discard||st.voice!==v||!chunks.length)return;
-      const raw=new Blob(chunks,{type:(mr.mimeType||'audio/mp4').split(';')[0]});let wav=raw;try{wav=await toWav(raw)}catch(e){}
+      const mt=(mr.mimeType||'audio/mp4').split(';')[0],raw=new Blob(chunks,{type:mt});let wav;try{wav=await toWav(raw)}catch(e){wav=new Blob(chunks,{type:/mp4|m4a|aac/.test(mt)?'audio/aac':mt})}
       voiceRun(null,wav)};
     mr.start();micUI(true,'Aufnahme läuft … Tippe nochmal, wenn du fertig bist.');v.to=setTimeout(()=>{try{mr.stop()}catch(e){}},45000);
   }catch(e){micUI(false,'Ich darf das Mikrofon nicht benutzen. Erlaube es in Safari oder tippe einfach.')}
 }
 async function toWav(blob){
-  const AC=window.AudioContext||window.webkitAudioContext,OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;const ac=new AC();
-  const ab=await blob.arrayBuffer(),buf=await new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
-  try{ac.close()}catch(e){}
-  const sr=16000,len=Math.max(1,Math.floor(buf.duration*sr)),off=new OAC(1,len,sr),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start(0);
-  const rb=await off.startRendering(),d=rb.getChannelData(0),out=new DataView(new ArrayBuffer(44+d.length*2));
-  const ws=(o,s)=>{for(let i=0;i<s.length;i++)out.setUint8(o+i,s.charCodeAt(i))};ws(0,'RIFF');out.setUint32(4,36+d.length*2,true);ws(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,sr,true);out.setUint32(28,sr*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);ws(36,'data');out.setUint32(40,d.length*2,true);
-  for(let i=0;i<d.length;i++)out.setInt16(44+i*2,clamp(d[i],-1,1)*32767,true);
+  const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+  const ab=await blob.arrayBuffer();
+  let buf;try{buf=await new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}finally{try{ac.close()}catch(e){}}
+  const n=buf.numberOfChannels,src=buf.sampleRate,sr=16000,ratio=src/sr,chs=[...Array(n)].map((_,i)=>buf.getChannelData(i));
+  const len=Math.max(1,Math.floor(buf.length/ratio)),d=new Float32Array(len);
+  for(let i=0;i<len;i++){const a=Math.floor(i*ratio),b=Math.min(buf.length,Math.max(a+1,Math.floor((i+1)*ratio)));let s=0;for(let c=0;c<n;c++){const x=chs[c];for(let j=a;j<b;j++)s+=x[j]}d[i]=s/((b-a)*n)}
+  let pk=0;for(let i=0;i<len;i++)pk=Math.max(pk,Math.abs(d[i]));const g=pk>0.01&&pk<0.5?0.9/pk:1;
+  const out=new DataView(new ArrayBuffer(44+len*2)),ws=(o,s)=>{for(let i=0;i<s.length;i++)out.setUint8(o+i,s.charCodeAt(i))};
+  ws(0,'RIFF');out.setUint32(4,36+len*2,true);ws(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,sr,true);out.setUint32(28,sr*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);ws(36,'data');out.setUint32(40,len*2,true);
+  for(let i=0;i<len;i++)out.setInt16(44+i*2,clamp(d[i]*g,-1,1)*32767,true);
   return new Blob([out],{type:'audio/wav'});
 }
 function voiceGo(){const t=(($('#vText')||{}).value||'').trim();if(t.length<2){micUI(false,'Sag oder tippe zuerst, was du gegessen hast.');return}voiceRun(t,null)}
@@ -1231,7 +1235,7 @@ async function voiceRun(text,audio){
       return {name,g,...est,on:true,src:'KI-Schätzung',meal:meal||mm};
     });
     st.ai={mode:'voice',voice:true,forced:meal,items,note:String(res.note||'').slice(0,200),said:String(text||res.text||'').slice(0,300),meal:meal||defMeal()};aiSheet();
-  }catch(e){if(e&&e.code==='cancel')return;openSheet(`<h2>Hm …</h2><p>${esc(aiErr(e))}</p><button class="big" data-act="voice">${ic('mic')} Nochmal sprechen</button><button class="big ghost" style="margin-top:10px" data-act="search">Suchen</button>`)}
+  }catch(e){if(e&&e.code==='cancel')return;openSheet(`<h2>Hm …</h2><p>${esc(aiErr(e))}</p>${e&&e.msg?`<p class="small mute" style="word-break:break-word">Technisch: ${esc(String(e.msg).slice(0,160))}</p>`:''}<p class="small">Tipp: Du kannst auch tippen oder das Mikrofon der Tastatur nutzen.</p><button class="big" data-act="voice">${ic('mic')} Nochmal sprechen</button><button class="big ghost" style="margin-top:10px" data-act="search">Suchen</button>`)}
 }
 function aiSheet(){
   const a=st.ai;st.add={meal:a.meal};
