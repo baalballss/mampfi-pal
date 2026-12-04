@@ -78,6 +78,7 @@ nav.tabs .plus svg{width:32px;height:32px}
 #toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 #toast button{color:var(--acc2);font-weight:800}
 .pbar{height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin:4px auto 8px;max-width:260px}.pbar i{display:block;height:100%;width:3%;background:var(--acc);border-radius:9px;transition:width .3s}
+.scanbox{position:absolute;left:6%;right:6%;top:32%;height:36%;border:3px solid var(--acc);border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}.scanbox i{position:absolute;left:6%;right:6%;top:50%;height:2px;background:var(--acc);box-shadow:0 0 8px var(--acc);animation:scanl 1.6s ease-in-out infinite alternate}@keyframes scanl{from{top:15%}to{top:85%}}
 .spin{width:54px;height:54px;border-radius:50%;border:6px solid var(--soft);border-top-color:var(--acc);animation:sp 1s linear infinite;margin:24px auto}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
@@ -913,16 +914,73 @@ function aiErr(e){const c=e&&e.code;return {
 
 /* ---------- Live-Barcode-Scanner (nur auf eigener Webseite möglich) ---------- */
 let scanReader=null;
-function stopScan(){try{scanReader&&scanReader.reset()}catch(e){}scanReader=null}
+const ZX_FMT=()=>[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.ITF];
+function zxReader(hard){const hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,ZX_FMT());if(hard)hints.set(ZXing.DecodeHintType.TRY_HARDER,true);const rd=new ZXing.MultiFormatReader();rd.setHints(hints);return rd}
+function zxDecode(rd,cv,glob){try{const src=new ZXing.HTMLCanvasElementLuminanceSource(cv);return rd.decodeWithState(new ZXing.BinaryBitmap(glob?new ZXing.GlobalHistogramBinarizer(src):new ZXing.HybridBinarizer(src))).getText()}catch(e){return null}finally{try{rd.reset()}catch(e){}}}
+/* Ausschnitt eines Bildes/Videos in ein Canvas zeichnen: crop=[x,y,w,h] relativ (0–1), rot in Grad, contrast = Graustufen + Kontrast strecken */
+function frameCanvas(src,sw,shh,{crop=[0,0,1,1],scale=1,rot=0,contrast=false,cv=null}={}){
+  const [cx,cy,cw,chh]=crop,w=Math.max(1,r0(sw*cw*scale)),hh=Math.max(1,r0(shh*chh*scale)),c=cv||document.createElement('canvas');
+  const R=rot%180!==0;c.width=R?hh:w;c.height=R?w:hh;const g=c.getContext('2d',{willReadFrequently:true});g.save();
+  if(rot){g.translate(c.width/2,c.height/2);g.rotate(rot*Math.PI/180);g.translate(-w/2,-hh/2)}
+  g.drawImage(src,sw*cx,shh*cy,sw*cw,shh*chh,0,0,w,hh);g.restore();
+  if(contrast){const d=g.getImageData(0,0,c.width,c.height),a=d.data;let mn=255,mx=0;for(let i=0;i<a.length;i+=4){const l=(a[i]*299+a[i+1]*587+a[i+2]*114)/1000;a[i]=l;if(l<mn)mn=l;if(l>mx)mx=l}const k=255/Math.max(30,mx-mn);for(let i=0;i<a.length;i+=4){const v=clamp((a[i]-mn)*k,0,255);a[i]=a[i+1]=a[i+2]=v}g.putImageData(d,0,0)}
+  return c;
+}
+function eanOk(c){if(!/^\d+$/.test(c))return true;if(![8,12,13,14].includes(c.length))return true;const d=c.split('').map(Number),chk=d.pop();let s=0;d.reverse().forEach((x,i)=>s+=x*(i%2?1:3));return (10-s%10)%10===chk}
+function stopScan(){const s=scanReader;scanReader=null;if(!s)return;s.stop=true;clearTimeout(s.t);try{s.stream&&s.stream.getTracks().forEach(t=>t.stop())}catch(e){}}
 async function liveScan(){
-  if(IN_CLAUDE||!window.ZXing||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){pick('fBar');return}
-  openSheet(`<h2>Barcode scannen</h2><p class="mute small">Halte den Barcode in den Rahmen, er wird automatisch erkannt.</p><div style="position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:60vh;margin:10px auto"><video id="scanV" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;left:10%;right:10%;top:38%;height:24%;border:3px solid var(--acc);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35)"></div></div>
+  if(IN_CLAUDE||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){pick('fBar');return}
+  stopScan();
+  openSheet(`<h2>Barcode scannen</h2><p class="mute small">Halte den Barcode waagerecht in den Rahmen, etwa 10–15 cm entfernt. Er wird automatisch erkannt.</p><div style="position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:58vh;margin:10px auto"><video id="scanV" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video><div class="scanbox"><i></i></div></div>
+  <div class="row" id="scanTools" style="margin-bottom:10px;display:none"><button class="btn" data-act="torch" id="torchB" style="display:none">🔦 Licht</button><input type="range" id="zoomR" min="1" max="3" step="0.1" value="1" style="display:none;padding:0;min-height:36px;border:0;flex:1" aria-label="Zoom"></div>
+  <p class="small mute" id="scanHint" style="text-align:center;min-height:22px"></p>
   <div class="row"><button class="big ghost" data-act="barPhoto">${ic('cam')} Foto</button><button class="big ghost" data-act="barType">Nummer tippen</button></div>`);
+  const s={stop:false,n:0,t:0};scanReader=s;
   try{
-    const hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128]);
-    scanReader=new ZXing.BrowserMultiFormatReader(hints,300);
-    await scanReader.decodeFromConstraints({video:{facingMode:{ideal:'environment'},width:{ideal:1280}}},'scanV',(res)=>{if(res&&scanReader){const code=res.getText().replace(/\D/g,'');if(code.length>=6){stopScan();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}barcodeFound(code)}}});
-  }catch(e){stopScan();openSheet(`<h2>Kamera nicht verfügbar</h2><p>Erlaube den Kamerazugriff in Safari (Aa → Website-Einstellungen → Kamera) oder mach einfach ein Foto vom Barcode.</p><button class="big" data-act="barPhoto">${ic('cam')} Foto vom Barcode</button><button class="big ghost" style="margin-top:10px" data-act="barType">Nummer tippen</button>`)}
+    let stream;
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]}})}
+    catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}
+    if(s.stop){stream.getTracks().forEach(t=>t.stop());return}
+    s.stream=stream;const v=$('#scanV');v.srcObject=stream;try{await v.play()}catch(e){}
+    const track=stream.getVideoTracks()[0];s.track=track;
+    try{const cp=track.getCapabilities?track.getCapabilities():{};
+      if(cp.focusMode&&cp.focusMode.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+      if(cp.torch){$('#torchB').style.display='';$('#scanTools').style.display='flex'}
+      if(cp.zoom&&cp.zoom.max>1){const z=$('#zoomR');z.min=cp.zoom.min||1;z.max=Math.min(cp.zoom.max,5);z.step=cp.zoom.step||0.1;const want=Math.min(1.6,cp.zoom.max);z.value=want;z.style.display='';$('#scanTools').style.display='flex';track.applyConstraints({advanced:[{zoom:want}]}).catch(()=>{})}
+    }catch(e){}
+    const det=('BarcodeDetector' in window)?await (async()=>{try{const f=await BarcodeDetector.getSupportedFormats();const want=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf'].filter(x=>f.includes(x));return want.length?new BarcodeDetector({formats:want}):null}catch(e){return null}})():null;
+    if(!det&&!window.ZXing){for(let i=0;i<30&&!window.ZXing;i++)await sleep(100)}
+    const rd=window.ZXing?zxReader(false):null,rdH=window.ZXing?zxReader(true):null,cv=document.createElement('canvas');let last='',same=0;const t0=Date.now();
+    const found=code=>{code=String(code).replace(/\s/g,'');const digits=code.replace(/\D/g,'');if(digits.length<6||!eanOk(digits))return false;
+      if(digits!==last){last=digits;same=1;if(digits.length!==13&&digits.length!==8)return false}
+      stopScan();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}barcodeFound(digits);return true};
+    const loop=async()=>{
+      if(s.stop)return;
+      if(v.readyState>=2&&v.videoWidth){
+        const W=v.videoWidth,H=v.videoHeight,i=s.n++%6;let code=null;
+        if(det&&i%2===0){try{const r=await det.detect(v);if(r&&r[0])code=r[0].rawValue}catch(e){}}
+        else if(rd){
+          const opt=[{crop:[.05,.3,.9,.4],scale:Math.min(1,1280/(W*.9))},{crop:[.05,.3,.9,.4],scale:Math.min(1,1280/(W*.9)),contrast:true},{crop:[0,0,1,1],scale:Math.min(1,900/Math.max(W,H))},{crop:[.3,.05,.4,.9],rot:90,scale:Math.min(1,1280/(H*.9))},{crop:[.15,.35,.7,.3],scale:Math.min(1.5,1400/(W*.7))},{crop:[.05,.3,.9,.4],scale:Math.min(1,1280/(W*.9))}][i];
+          const c=frameCanvas(v,W,H,{...opt,cv});code=zxDecode(i===5?rdH:rd,c,i===1);
+        }
+        if(code&&found(code))return;
+        if(Date.now()-t0>9000){const hnt=$('#scanHint');if(hnt&&!hnt.textContent)hnt.textContent='Klappt nicht? Mehr Licht, etwas weiter weg halten oder „Foto“ nehmen.'}
+      }
+      s.t=setTimeout(loop,60);
+    };
+    loop();
+  }catch(e){if(scanReader!==s)return;stopScan();openSheet(`<h2>Kamera nicht verfügbar</h2><p>Erlaube den Kamerazugriff in Safari (Aa → Website-Einstellungen → Kamera) oder mach einfach ein Foto vom Barcode.</p><button class="big" data-act="barPhoto">${ic('cam')} Foto vom Barcode</button><button class="big ghost" style="margin-top:10px" data-act="barType">Nummer tippen</button>`)}
+}
+async function decodeImage(canvas){
+  if('BarcodeDetector' in window){try{const r=await new BarcodeDetector().detect(canvas);if(r&&r[0])return r[0].rawValue}catch(e){}}
+  if(!window.ZXing){for(let i=0;i<30&&!window.ZXing;i++)await sleep(100);if(!window.ZXing)return null}
+  const rd=zxReader(true),W=canvas.width,H=canvas.height,M=Math.max(W,H);
+  const tries=[];
+  for(const sc of [1200,800,1700,500])for(const rot of [0,90])tries.push({crop:[0,0,1,1],scale:Math.min(2,sc/M),rot});
+  for(const crop of [[.1,.25,.8,.5],[0,.33,1,.34],[.2,.1,.6,.8]])for(const rot of [0,90])tries.push({crop,scale:Math.min(2,1400/(M*crop[2])),rot});
+  for(const t of tries.slice(0,10))tries.push({...t,contrast:true});
+  for(const t of tries){for(const glob of [false,true]){const c=zxDecode(rd,frameCanvas(canvas,W,H,t),glob);if(c&&eanOk(c.replace(/\D/g,'')))return c}await sleep(0)}
+  return null;
 }
 async function offLookup(code){
   if(IN_CLAUDE)return null;
@@ -970,20 +1028,16 @@ function aiSheet(){
   <label class="f">Stimmt was nicht? Sag es mir:</label><div class="row"><input id="aiHint" placeholder="z. B. mit Käse, halbe Portion"><button class="btn" data-act="aiRedo" style="min-height:50px">${ic('spark')}</button></div>`);
 }
 async function onBarcode(file){
-  loading('Ich lese den Barcode …');
-  let code=null,canvas;
+  loading('Ich lese den Barcode …');const job=st.job;
+  let code=null;
   try{
-    const sh=await shrink(file,1600);canvas=sh.canvas;
-    if(window.ZXing){
-      const hints=new Map();hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
-      for(const scale of [1,0.6]){
-        try{let cv=canvas;if(scale!==1){cv=document.createElement('canvas');cv.width=r0(canvas.width*scale);cv.height=r0(canvas.height*scale);cv.getContext('2d').drawImage(canvas,0,0,cv.width,cv.height)}
-          const rd=new ZXing.MultiFormatReader();rd.setHints(hints);code=rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText();break}catch(e){}
-      }
-    }
-    if(!code){try{const r=await askClaude(P_CODE,sh.blob);if(r&&r.barcode)code=String(r.barcode).replace(/\D/g,'')||null}catch(e){}}
+    const sh=await shrink(file,2200);aiProg('Suche nach Strichen …',0.2);
+    code=await decodeImage(sh.canvas);if(code)code=code.replace(/\D/g,'')||null;
+    if(job.cancel)return;
+    if(!code){aiProg('Ich frage die KI nach den Ziffern …',0.5);try{const r=await askClaude(P_CODE,(await shrink(file,1400)).blob);if(r&&r.barcode)code=String(r.barcode).replace(/\D/g,'')||null}catch(e){if(e&&e.code==='cancel')return}}
   }catch(e){}
-  if(!code){openSheet(`<h2>Barcode nicht erkannt</h2><p>Halte die Kamera näher ran und achte auf gutes Licht. Oder tipp die Zahl unter dem Barcode ein:</p><input id="codeIn" inputmode="numeric" placeholder="z. B. 4001234567890"><button class="big" style="margin-top:10px" data-act="codeGo">Weiter</button><button class="big ghost" style="margin-top:10px" data-act="barcode">${ic('bar')} Neues Foto</button>`);return}
+  if(job.cancel)return;
+  if(!code){openSheet(`<h2>Barcode nicht erkannt</h2><p>Halte die Kamera näher ran und achte auf gutes Licht. Oder tipp die Zahl unter dem Barcode ein:</p><input id="codeIn" inputmode="numeric" placeholder="z. B. 4001234567890"><button class="big" style="margin-top:10px" data-act="codeGo">Weiter</button><button class="big ghost" style="margin-top:10px" data-act="barcode">${ic('bar')} Nochmal scannen</button>`);return}
   barcodeFound(code);
 }
 async function barcodeFound(code){
@@ -1059,6 +1113,7 @@ const A={
   entryDel:()=>{const k=st.day,d=getDay(k),a=d.meals[st.edit.m],i=a.findIndex(x=>x.id===st.edit.id);if(i<0)return;const [e]=a.splice(i,1),m=st.edit.m;saveDay(k);closeSheet();render();toast('Gelöscht.','Rückgängig',()=>{getDay(k).meals[m].splice(i,0,e);saveDay(k);render()})},
   photo:()=>{st.ai=null;pick('fPhoto')},
   barcode:()=>liveScan(),
+  torch:b=>{const s=scanReader;if(!s||!s.track)return;s.torch=!s.torch;s.track.applyConstraints({advanced:[{torch:s.torch}]}).catch(()=>toast('Licht geht hier leider nicht.'));b.classList.toggle('chip',s.torch)},
   barPhoto:()=>{stopScan();pick('fBar')},
   barType:()=>{stopScan();openSheet(`<h2>Barcode eintippen</h2><p class="mute">Die Zahl steht unter dem Barcode.</p><input id="codeIn" inputmode="numeric" placeholder="z. B. 4001234567890"><button class="big" style="margin-top:10px" data-act="codeGo">Suchen</button>`);setTimeout(()=>{const i=$('#codeIn');i&&i.focus()},300)},
   labelPhoto:()=>pick('fLabel'),
@@ -1123,6 +1178,7 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='sq'){clearTimeout(st.sqT);st.sqT=setTimeout(()=>renderSearch(t.value),160)}
   else if(t.id==='amtG')calcAmt();
+  else if(t.id==='zoomR'){const s=scanReader;if(s&&s.track)s.track.applyConstraints({advanced:[{zoom:+t.value}]}).catch(()=>{})}
   else if(t.id==='rq'){st.rf.q=t.value;clearTimeout(noteT);noteT=setTimeout(()=>{render();const i=$('#rq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350)}
   else if(t.id==='note'){const k=st.day;getDay(k).note=t.value.slice(0,2000);clearTimeout(noteT);noteT=setTimeout(()=>saveDay(k),800)}
   else if(t.id==='brq'){st.brq=t.value;const sp=SP[prof().buddy.sp],q=t.value.toLowerCase();$('#brList').innerHTML=sp.br.map(([n],i)=>!q||n.toLowerCase().includes(q)?`<button class="chip ${prof().buddy.breed===n?'on':''}" data-act="bBreed" data-i="${i}">${esc(n)}</button>`:'').join('')}
