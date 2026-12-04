@@ -7,6 +7,28 @@
 3. **Wasserflasche (optional):** Beim Wasser auf „Flasche?“ tippen und der Anleitung für den Kurzbefehl folgen.
 4. **Neues App-Icon (optional):** Buddy → „App-Icon gestalten“. Die Schritte stehen dort. Wichtig: das alte Icon erst löschen, wenn die Sicherung in der neuen App eingefügt ist.
 
+## Neu: Buddy-Zuhause, Minispiele, Belohnungen, Kalender
+
+- **Kalender:** Datum oben antippen → Monatskalender (grüner Punkt = im Ziel). Oder auf „Heute“ nach links/rechts wischen.
+- **Buddy-Tab = Zuhause deines Katers:** Satt, Spaß und Fit, Streicheln, Leckerli (10 ✨). Alles, was du isst, isst er mit („mampf!“).
+- **Er verändert sich mit deinem Essen:** Sein Ausdruck zeigt hungrig, glücklich, pappsatt, gelangweilt oder müde. Über die letzten 7 Tage wird er rundlicher, wenn du deutlich zu viel isst, und dünner mit Hunger, wenn du zu wenig isst. Zu wenig essen wird nie belohnt.
+- **✨-Belohnungen mit Konfetti:**
+
+  | Wofür | ✨ |
+  | --- | --- |
+  | Jede Mahlzeit | +5 |
+  | Super Makros (viel Eiweiß, nicht zu fettig) | +10 |
+  | Eiweißziel | +15 |
+  | Wasserziel | +10 |
+  | Bewegung | +10 |
+  | Tag im Ziel | +20 |
+  | Spiele | bis +25 |
+
+- **3 Tagesaufgaben** (+15 ✨ je Aufgabe). Alle geschafft = Überraschungs-Kapsel geschenkt.
+- **Sticker-Album** mit 18 Stickern zum Sammeln über Überraschungs-Kapseln (25 ✨).
+- **10 Minispiele** (je ca. 30 Sekunden): Leckerli-Fang, Sticker-Memory, Blasen-Platzen, Versteckspiel, Farben merken, Genau getroffen, Zahlen-Jagd, Hüpf-Abenteuer, Farb-Wirrwarr, Becher-Trick.
+- **Aussehen & Einstellungen** findest du jetzt im Buddy-Tab ganz unten.
+
 ## Neu: Apple Health automatisch (Wasser + Schritte)
 
 - Beim Wasser auf „Flasche?“ → „⚡ Automatisch verbinden“. Die App erstellt eine geheime Adresse bei ntfy.sh (kostenloser Dienst, nur Zahlen, ohne Namen, 12 Stunden gespeichert).
