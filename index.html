@@ -96,6 +96,7 @@ nav.tabs .plus svg{width:32px;height:32px}
 <input type="file" id="fPhoto" accept="image/*" hidden>
 <input type="file" id="fBar" accept="image/*" hidden>
 <input type="file" id="fLabel" accept="image/*" hidden>
+<input type="file" id="fPet" accept="image/*" hidden>
 
 <style>
 .hero{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}
@@ -771,7 +772,7 @@ function renderMe(){
   <div class="card" style="text-align:center;position:sticky;top:0;z-index:5;padding:10px 14px"><div id="bPrev">${buddySVG(b,120)}</div>
   <input id="bName" value="${esc(b.name)}" placeholder="Name deines Buddys" style="text-align:center;font-weight:800;margin-top:6px">
   <p class="small mute" style="margin:8px 0 0">${esc(sp.n)}${b.breed?' · '+esc(b.breed):''}</p>
-  <button class="btn" style="margin-top:8px" data-act="bRand">${ic('spark')} Zufall</button></div>
+  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn" data-act="bRand">${ic('spark')} Zufall</button><button class="btn" data-act="petPhoto">${ic('cam')} Aus Haustier-Foto</button></div></div>
   ${sec('tier','Tier',`<div class="accs">${Object.entries(SP).map(([k,v])=>`<button data-act="bSp" data-k="${k}" class="${b.sp===k?'on':''}">${buddySVG({...BASE,...v.d,sp:k},52,'keins')}${esc(v.n)}</button>`).join('')}</div>`)}
   ${sp.br.length>1?sec('rasse',`Rasse <span class="small mute">(${sp.br.length})</span>`,`<input id="brq" type="search" placeholder="Rasse suchen" value="${esc(st.brq||'')}"><div id="brList" class="row wrap" style="gap:8px;margin-top:10px">${sp.br.map(([n],i)=>!brq||n.toLowerCase().includes(brq)?`<button class="chip ${b.breed===n?'on':''}" data-act="bBreed" data-i="${i}">${esc(n)}</button>`:'').join('')}</div>`):''}
   ${b.sp==='mochi'?sec('farben','Farbe',colorRow(CF[0])):`
@@ -1374,6 +1375,30 @@ function healthSheet(){
   <button class="big" data-act="healthPaste">💧 Jetzt aus Zwischenablage einfügen</button>
   <label class="f">Oder Wert selbst eintragen (ml)</label><div class="row"><input id="hwIn" type="number" inputmode="numeric" placeholder="z. B. 1500"><button class="btn" data-act="healthManual" style="min-height:50px">OK</button></div>`);
 }
+/* ---------- Haustier-Foto → Buddy ---------- */
+const P_PET=()=>{const en=k=>OPTS[k].map(x=>x[0]).join('|');return `Auf dem Foto ist ein Haustier. Übersetze es in Parameter für einen niedlichen Cartoon-Avatar.
+Tierart "sp" eine von: ${Object.keys(SP).filter(k=>k!=='mochi').join('|')}. "breed": Rasse auf Deutsch (oder null).
+ears: ${en('ears')}; face: ${en('face')}; eyes: ${en('eyes')}; tail: ${en('tail')}; fur: ${en('fur')}; pat: ${en('pat')}.
+Farben als Hex: c1=Hauptfell, c2=Zweitfarbe/Muster, c3=Drittfarbe, eye=Augenfarbe, eye2=anderes Auge falls verschieden sonst null, nose=Nase, inner=Ohr innen. fill=Felldichte 0-100. socks=1 bei weißen Pfoten sonst 0.
+Nur JSON: {"sp":"katze","breed":"Europäisch Kurzhaar","ears":"spitz","face":"katze","eyes":"mandel","tail":"lang","fur":"kurz","pat":"tabby","fill":50,"c1":"#9a9aa3","c2":"#5c5c66","c3":"#f3f0ea","eye":"#7fbf4d","eye2":null,"nose":"#ff9db3","inner":"#ffb3c7","socks":0,"note":"kurzer süßer Satz über das Tier"}
+Kein Tier zu sehen: {"error":"kurzer Grund"}`};
+function petBuddy(r){
+  const old=prof().buddy,sp=SP[r.sp]&&r.sp!=='mochi'?r.sp:'hund',S0=SP[sp];let b={...BASE,...S0.d,sp,breed:''};
+  const bn=String(r.breed||'').toLowerCase(),br=bn&&S0.br.find(([n])=>n.toLowerCase()===bn)||bn&&S0.br.find(([n])=>bn.includes(n.toLowerCase())||n.toLowerCase().includes(bn));
+  if(br)b={...b,...br[1],breed:br[0]};else if(r.breed&&r.breed!=='null')b.breed=String(r.breed).slice(0,40);
+  Object.keys(OPTS).forEach(k=>{if(OPTS[k].some(x=>x[0]===r[k]))b[k]=r[k]});
+  ['c1','c2','c3','eye','nose','inner'].forEach(k=>{if(/^#[0-9a-f]{6}$/i.test(String(r[k]||'')))b[k]=r[k]});
+  b.eye2=/^#[0-9a-f]{6}$/i.test(String(r.eye2||''))&&r.eye2.toLowerCase()!==String(b.eye).toLowerCase()?r.eye2:'';
+  if(r.fill!=null)b.fill=clamp(num(r.fill,50),0,100);b.socks=r.socks?1:0;
+  return {...b,name:old.name,acc:old.acc,collar:old.collar||''};
+}
+async function onPet(file){
+  loading('Ich schaue mir dein Haustier an …');const job=st.job;
+  try{const {blob}=await shrink(file,1024);const r=await askAI(P_PET(),blob);if(job.cancel)return;if(r.error)throw {msg:r.error};
+    st.petB=petBuddy(r);const sp=SP[st.petB.sp];
+    openSheet(`<h2>Das ist dein Haustier-Buddy!</h2><div style="text-align:center">${buddySVG(st.petB,170)}</div><p style="text-align:center;margin:4px 0"><b>${esc(sp.n)}${st.petB.breed?' · '+esc(st.petB.breed):''}</b></p>${r.note?`<p class="bubble">${esc(String(r.note).slice(0,160))}</p>`:''}<button class="big" style="margin-top:12px" data-act="petOk">Übernehmen</button><button class="big ghost" style="margin-top:10px" data-act="petPhoto">${ic('cam')} Anderes Foto</button><p class="small mute" style="margin-top:10px">Danach kannst du Farben, Ohren, Muster usw. unter „Buddy“ weiter anpassen.</p>`)}
+  catch(e){if(e&&e.code==='cancel')return;openSheet(`<h2>Hm …</h2><p>${esc(e&&e.msg?e.msg:aiErr(e))}</p><button class="big" data-act="petPhoto">${ic('cam')} Nochmal versuchen</button>`)}
+}
 /* ---------- Rezepte ---------- */
 function recipeSheet(r){
   st.add={meal:r.meals.includes(defMeal())?defMeal():r.meals[0]||defMeal(),recipe:r,por:1};
@@ -1460,6 +1485,8 @@ const A={
   wkSave:()=>{const w=st.wk,n=$('#wkN').value.trim();if(!n||!w.items.length){toast('Bitte Name und mindestens eine Übung.');return}const l=workouts().list,o={id:w.id||'o'+uid(),name:n.slice(0,50),items:w.items.filter(x=>x.min>0)};const i=l.findIndex(x=>x.id===o.id);if(i>=0)l[i]=o;else l.unshift(o);save('workouts');toast('Workout gespeichert!');actSheet('workouts')},
   wkRemove:()=>{const l=workouts().list,i=l.findIndex(x=>x.id===st.wk.id);if(i>=0){const [w]=l.splice(i,1);save('workouts');actSheet('workouts');toast('Workout gelöscht.','Rückgängig',()=>{workouts().list.splice(i,0,w);save('workouts');actSheet('workouts')})}},
   healthInfo:()=>healthSheet(),
+  petPhoto:()=>pick('fPet'),
+  petOk:()=>{const old=prof().buddy;prof().buddy=st.petB;save('profile');closeSheet();render();toast('Dein neuer Buddy!','Rückgängig',()=>{prof().buddy=old;save('profile');render()})},
   healthPaste:async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){healthSheet();setTimeout(()=>toast('Einfügen ging nicht. Trag den Wert unten ein.'),300);return}const v=parseWater(t);if(!isFinite(v)){toast('In der Zwischenablage ist keine Wassermenge. Erst den Kurzbefehl ausführen.');return}if(applyHealthWater(v))closeSheet()},
   healthManual:()=>{const v=num($('#hwIn').value,NaN);if(applyHealthWater(v,'deiner Eingabe'))closeSheet()},
   sportAdd:()=>{const p=prof();p.sportAdd=!p.sportAdd;save('profile');render()},
@@ -1535,7 +1562,7 @@ document.addEventListener('input',e=>{
   else if(t.dataset.ai){const x=st.ai.items[+t.dataset.i];if(t.dataset.ai==='on')x.on=t.checked;else if(t.dataset.ai==='meal'){x.meal=t.value;return}else x.kcal=num(t.value);$('#aiTot').textContent=fmt(st.ai.items.filter(y=>y.on).reduce((s,y)=>s+y.kcal,0),0)+' kcal'}
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sec)st.open[d.dataset.sec]=d.open?1:0},true);
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='fBackup'&&t.files&&t.files[0]){t.files[0].text().then(x=>{$('#bkIn').value=x});return}if(t.dataset&&(t.dataset.bc||t.dataset.br||t.dataset.ac)){save('profile');render();return}const f=t.files&&t.files[0];if(!f)return;if(t.id==='fPhoto')runAI(f);else if(t.id==='fBar')onBarcode(f);else if(t.id==='fLabel')onLabel(f)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='fBackup'&&t.files&&t.files[0]){t.files[0].text().then(x=>{$('#bkIn').value=x});return}if(t.dataset&&(t.dataset.bc||t.dataset.br||t.dataset.ac)){save('profile');render();return}const f=t.files&&t.files[0];if(!f)return;if(t.id==='fPhoto')runAI(f);else if(t.id==='fBar')onBarcode(f);else if(t.id==='fLabel')onLabel(f);else if(t.id==='fPet')onPet(f)});
 
 /* Erinnerungen, solange die App offen ist */
 let lastNudge=Date.now();
