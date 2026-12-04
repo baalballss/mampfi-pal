@@ -287,7 +287,7 @@ async function cap(name){
   if(!(window.claude&&window.claude.use)) return null;
   try{return await Promise.race([window.claude.use(name),sleep(11000).then(()=>null)])}catch(e){return null}
 }
-function loadLocal(){let n=0;try{n=localStorage.length}catch(e){return}for(let i=0;i<n;i++){try{const k=localStorage.key(i);if(!k||!k.startsWith('kb:'))continue;const key=k.slice(3);if(!/^(profile|weights|products|myrecipes|log-\d{4}-\d{2})$/.test(key)||key in S.cache)continue;const v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')S.cache[key]=v}catch(e){}}}
+function loadLocal(){let n=0;try{n=localStorage.length}catch(e){return}for(let i=0;i<n;i++){try{const k=localStorage.key(i);if(!k||!k.startsWith('kb:'))continue;const key=k.slice(3);if(!/^(profile|weights|products|myrecipes|workouts|log-\d{4}-\d{2})$/.test(key)||key in S.cache)continue;const v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')S.cache[key]=v}catch(e){}}}
 async function initStore(){
   const [db,user]=await Promise.all([cap('db'),cap('user')]);
   if(db&&user){try{const id=await user.id();if(id){S.db=db;S.uid=id}}catch(e){}}
@@ -586,7 +586,7 @@ function render(){
 
 function renderToday(){
   const p=prof(),pl=curPlan(),k=st.day,d=getDay(k),t=totals(d),isToday=k===dk(),s=stats(),hide=p.hide||{};
-  const left=pl.kcal-t.kcal,frac=clamp(t.kcal/pl.kcal,0,1),R=72,C=2*Math.PI*R;
+  const burn=burned(d),goalK=dayGoal(d,pl),left=goalK-t.kcal,frac=clamp(t.kcal/goalK,0,1),R=72,C=2*Math.PI*R;
   const lines=buddyLines(),msg=lines[st.buddyI%lines.length];
   const cups=Math.round(pl.water/250),full=Math.floor(d.water/250);
   const dl=isToday?'Heute':parseDk(k).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
@@ -594,13 +594,14 @@ function renderToday(){
   return `
   <div class="daynav"><button data-act="day" data-n="-1" aria-label="Vorheriger Tag">${ic('l')}</button><h2 style="font-size:22px">${esc(dl)}</h2><button data-act="day" data-n="1" aria-label="Nächster Tag" ${isToday?'disabled style="opacity:.3"':''}>${ic('r')}</button></div>
   ${hide.buddy?'':`<div class="card hero"><button data-act="buddy" aria-label="Buddy antippen">${buddySVG(p.buddy,96)}</button><div><div class="bubble">${esc(msg)}</div><div class="row small mute" style="margin-top:8px;gap:14px"><span class="row" style="gap:4px">${ic('flame','width:18px;height:18px;color:#ff7a45')}${s.streak} ${s.streak===1?'Tag':'Tage'} Serie</span><span class="row" style="gap:4px">${ic('star','width:18px;height:18px;color:#f5b301')}${s.stars} Sterne</span></div></div></div>`}
-  ${hide.macros?'':`<div class="card ringwrap"><div class="ring"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--soft)" stroke-width="16"/><circle cx="85" cy="85" r="${R}" fill="none" stroke="${left<0?'#ff9f1c':'var(--acc)'}" stroke-width="16" stroke-linecap="round" stroke-opacity="${frac>0?1:0}" stroke-dasharray="${(C*frac).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="c"><span class="num">${fmt(Math.abs(left),0)}</span><span class="small mute">${left<0?'kcal drüber':'kcal übrig'}</span><span class="small mute">${fmt(t.kcal,0)} / ${fmt(pl.kcal,0)}</span></div></div>
+  ${hide.macros?'':`<div class="card ringwrap"><div class="ring"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--soft)" stroke-width="16"/><circle cx="85" cy="85" r="${R}" fill="none" stroke="${left<0?'#ff9f1c':'var(--acc)'}" stroke-width="16" stroke-linecap="round" stroke-opacity="${frac>0?1:0}" stroke-dasharray="${(C*frac).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="c"><span class="num">${fmt(Math.abs(left),0)}</span><span class="small mute">${left<0?'kcal drüber':'kcal übrig'}</span><span class="small mute">${fmt(t.kcal,0)} / ${fmt(goalK,0)}</span></div></div>
   <div>${bar('Eiweiß',t.p,pl.p,'#ff7aa2')}${bar('Kohlenhydr.',t.c,pl.c,'#ffc145')}${bar('Fett',t.f,pl.f,'#6ec6f0')}</div></div>`}
   ${hide.quick?'':`<div class="quick"><button data-act="photo">${ic('cam')}Foto</button><button data-act="barcode">${ic('bar')}Barcode</button><button data-act="voice">${ic('mic')}Sprechen</button><button data-act="search">${ic('search')}Suchen</button></div>`}
   ${hide.water?'':`<div class="card"><div class="row sp"><h3>Wasser</h3><span class="mute small">${fmt(d.water/1000,2)} / ${fmt(pl.water/1000,2)} l</span></div>
    <div class="cups">${Array.from({length:Math.max(cups,full)},(_,i)=>`<button class="cup ${i<full?'full':''}" data-act="cup" data-i="${i}" aria-label="Glas ${i+1}"></button>`).join('')}</div>
    <div class="row"><button class="btn" data-act="water" data-n="-250">${ic('minus')}</button><button class="btn" data-act="water" data-n="250" style="flex:1;justify-content:center">${ic('plus')} 1 Glas</button><button class="btn" data-act="water" data-n="500">+500</button></div></div>`}
   <div class="card">${MEALS.map(([mk,mn])=>{const a=d.meals[mk];const sum=a.reduce((x,e)=>x+(e.kcal||0),0);return `<div class="meal"><div class="row sp"><h3 style="font-size:19px">${mn}</h3><div class="row"><span class="mute small">${fmt(sum,0)} kcal</span><button class="btn" data-act="addMeal" data-m="${mk}" aria-label="${mn} hinzufügen">${ic('plus')}</button></div></div>${a.map(e=>`<button class="entry" data-act="entry" data-m="${mk}" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b>${e.amt?` <span class="mute small">${esc(e.amt)}</span>`:''}</span><span class="mute">${fmt(e.kcal,0)}</span></button>`).join('')}</div>`}).join('')}</div>
+  ${hide.sport?'':`<div class="card"><div class="row sp"><h3>Bewegung</h3><div class="row"><span class="mute small">${burn?'🔥 '+fmt(burn,0)+' kcal':''}</span><button class="btn" data-act="actAdd" aria-label="Bewegung hinzufügen">${ic('plus')}</button></div></div>${dayActs(d).map(a=>`<button class="entry" data-act="actEntry" data-id="${esc(a.id)}"><span><b>${esc(a.name)}</b> <span class="mute small">${a.min} Min</span></span><span class="mute">−${fmt(a.kcal,0)}</span></button>`).join('')||'<p class="small mute" style="margin:6px 0 0">Spazieren, Gym, Tanzen … jede Bewegung zählt!</p>'}${burn&&!p.sportAdd?'<p class="small mute" style="margin:6px 0 0">Wird nicht zum Ziel addiert (einstellbar unter Buddy → App-Design).</p>':''}</div>`}
   ${hide.diary?'':`<div class="card"><h3>Wie geht's dir?</h3><div class="moods" style="margin:10px 0">${[0,1,2,3,4].map(i=>`<button data-act="mood" data-i="${i}" class="${d.mood===i?'on':''}" aria-label="Stimmung ${i+1}">${face(i)}</button>`).join('')}</div><textarea id="note" placeholder="Kurze Notiz für dein Tagebuch (optional)">${esc(d.note)}</textarea></div>`}`;
 }
 
@@ -677,7 +678,8 @@ function renderMe(){
    <b>Hintergrund</b><div class="row wrap" style="gap:8px;margin:8px 0 14px">${[['keins','Schlicht'],['punkte','Punkte'],['herzen','Herzen'],['sterne','Sterne'],['karo','Karo']].map(([v,n])=>`<button class="chip ${(p.bg||'keins')===v?'on':''}" data-act="look" data-f="bg" data-v="${v}">${n}</button>`).join('')}</div>
    <b>Schrift</b><div class="row wrap" style="gap:8px;margin:8px 0 14px">${[['rund','Rund'],['klar','Klar'],['hand','Handschrift']].map(([v,n])=>`<button class="chip ${(p.font||'rund')===v?'on':''}" data-act="look" data-f="font" data-v="${v}">${n}</button>`).join('')}</div>
    <b>Größe</b><div class="row wrap" style="gap:8px;margin:8px 0 14px">${[['1','Normal'],['1.1','Groß'],['1.22','Sehr groß']].map(([v,n])=>`<button class="chip ${String(p.zoom||1)===v?'on':''}" data-act="look" data-f="zoom" data-v="${v}">${n}</button>`).join('')}</div>
-   <b>Auf der Startseite zeigen</b>${[['buddy','Buddy'],['macros','Kalorienring'],['quick','Schnell-Knöpfe'],['water','Wasser'],['diary','Tagebuch']].map(([k,n])=>`<div class="row sp" style="margin:8px 0"><span>${n}</span><button class="toggle ${(p.hide||{})[k]?'':'on'}" data-act="hideSec" data-k="${k}" aria-label="${n}"></button></div>`).join('')}`)}
+   <div class="row sp" style="margin:4px 0 14px"><span><b>Sport-Kalorien zum Ziel dazurechnen</b><br><span class="small mute">Dein Aktivitätslevel enthält schon normalen Alltag und Sport. Wenn an, kommt nur der Mehrverbrauch dazu.</span></span><button class="toggle ${p.sportAdd?'on':''}" data-act="sportAdd" aria-label="Sport-Kalorien dazurechnen"></button></div>
+   <b>Auf der Startseite zeigen</b>${[['buddy','Buddy'],['macros','Kalorienring'],['quick','Schnell-Knöpfe'],['sport','Bewegung'],['water','Wasser'],['diary','Tagebuch']].map(([k,n])=>`<div class="row sp" style="margin:8px 0"><span>${n}</span><button class="toggle ${(p.hide||{})[k]?'':'on'}" data-act="hideSec" data-k="${k}" aria-label="${n}"></button></div>`).join('')}`)}
   ${sec('ki','KI für Fotos & Schätzungen',`<p class="small">${IN_CLAUDE?'Hier läuft die KI über dein Claude-Konto. Ein Gemini-Schlüssel ist nur für deine eigene Webseite (z. B. GitHub Pages) nötig.':LS.get('gkey')?'Aktiv: Google Gemini (kostenloser Zugang).':'Noch keine KI eingerichtet.'}</p>
    <p class="small mute">So bekommst du einen kostenlosen Schlüssel: Öffne <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, melde dich mit Google an und tippe auf „Create API key“. Der Schlüssel bleibt nur auf diesem Gerät. Teile ihn mit niemandem und lade ihn nie auf GitHub hoch. Beim Gratis-Zugang darf Google deine Anfragen zur Verbesserung nutzen.</p>
    <label class="f">Gemini-Schlüssel</label><input id="gKey" type="password" autocomplete="off" placeholder="AIza…" value="${esc(LS.get('gkey'))}">
@@ -993,7 +995,7 @@ async function offLookup(code){
 
 /* ---------- Datensicherung ---------- */
 function backupJSON(){const o={app:'kalorienbuddy',v:1,at:new Date().toISOString(),data:{}};Object.keys(S.cache).forEach(k=>o.data[k]=S.cache[k]);return JSON.stringify(o)}
-function restoreJSON(t){const o=JSON.parse(t);if(!o||o.app!=='kalorienbuddy'||!o.data)throw new Error('Keine Kalorien-Buddy-Sicherung');Object.entries(o.data).forEach(([k,v])=>{if(/^(profile|weights|products|myrecipes|log-\d{4}-\d{2})$/.test(k)&&v&&typeof v==='object'){S.cache[k]=v;save(k)}})}
+function restoreJSON(t){const o=JSON.parse(t);if(!o||o.app!=='kalorienbuddy'||!o.data)throw new Error('Keine Kalorien-Buddy-Sicherung');Object.entries(o.data).forEach(([k,v])=>{if(/^(profile|weights|products|myrecipes|workouts|log-\d{4}-\d{2})$/.test(k)&&v&&typeof v==='object'){S.cache[k]=v;save(k)}})}
 function importRecipes(t){let v=parseJ(t.trim().startsWith('[')?`{"r":${t.trim()}}`:t);const arr=Array.isArray(v.r)?v.r:Array.isArray(v.recipes)?v.recipes:[v];let n=0;arr.forEach(x=>{const r=normRecipe(x,uid());if(r){myRecipes().list.unshift({...r,id:'o-'+uid(),src:'own'});n++}});if(n)save('myrecipes');return n}
 
 const loading=t=>{if(st.job){st.job.cancel=true;try{st.job.ac&&st.job.ac.abort()}catch(e){}}openSheet(`<div style="text-align:center;padding:20px 0">${buddySVG(prof().buddy,100)}<div class="spin"></div><h3>${t}</h3><div class="pbar"><i id="aiBar"></i></div><p class="small mute" id="aiProg" style="min-height:22px"></p><button class="btn" data-act="close" style="margin-top:6px">Abbrechen</button></div>`);st.job={cancel:false,ac:null}};
@@ -1145,6 +1147,75 @@ function productSheet(v={}){
   <button class="big" style="margin-top:14px" data-act="productSave">Speichern und weiter</button>`);
 }
 
+
+/* ---------- Aktivitäten (MET-Werte nach dem Compendium of Physical Activities) ---------- */
+const ACTS=`Gym|Krafttraining (allgemein)|3.5;Krafttraining intensiv|6;Kniebeugen|5;Ausfallschritte|4;Kreuzheben|6;Bankdrücken|5;Schulterdrücken|4;Klimmzüge|8;Liegestütze|3.8;Rudern am Kabel|4.5;Latzug|4;Beinpresse|4.5;Bizeps-Curls|3.5;Trizeps-Dips|4;Plank / Unterarmstütz|3.8;Sit-ups / Crunches|3.8;Hip Thrusts|4;Kettlebell-Training|8;Zirkeltraining|8;HIIT|8;Burpees|8;Mountain Climbers|8;Hampelmänner|7.7;Bodyweight-Training|4;Stretching nach dem Training|2.3
+Cardio|Crosstrainer|5;Rudergerät|7;Stepper / Treppensteiger|9;Laufband Gehen|4;Laufband Laufen|8.3;Ergometer|6.8;Spinning|8.5;Aerobic|7.3;Step-Aerobic|7.5;Seilspringen|11;Boxen am Sack|5.5;Kickboxen|10
+Laufen & Gehen|Spazieren (langsam)|2.8;Spazieren (normal)|3.5;Zügig gehen|4.3;Mit dem Hund gehen|3;Wandern|6;Nordic Walking|4.8;Treppensteigen|4;Joggen (8 km/h)|8.3;Laufen (10 km/h)|9.8;Laufen (12 km/h)|11.8
+Radfahren|Radfahren gemütlich|4;Radfahren normal (16–19 km/h)|6.8;Radfahren zügig (20–25 km/h)|8;Mountainbike|8.5;E-Bike|3.5
+Wasser|Schwimmen gemütlich|6;Schwimmen Brust|5.3;Schwimmen Kraul zügig|8.3;Rückenschwimmen|4.8;Aqua-Fitness|5.3;Stand-up-Paddling|6;Kajak|5
+Tanzen & Kurse|Tanzen (Party)|5;Zumba|6.5;K-Pop-Dance-Cover|6.5;Hip-Hop-Tanz|7;Ballett|5;Pole Dance|6;Bauchtanz|4.5;Pilates|3;Barre|3.5;Fitness-Videospiel|3.8
+Yoga & Dehnen|Yoga (Hatha)|2.5;Yoga (Power / Vinyasa)|4;Dehnen|2.3;Tai-Chi|3;Meditation / Atmen|1.3
+Sport & Spiele|Fußball|7;Basketball|6.5;Volleyball|4;Beachvolleyball|8;Tennis|7.3;Badminton|5.5;Tischtennis|4;Klettern / Bouldern|7.5;Inlineskaten|7.5;Schlittschuhlaufen|7;Skifahren|6;Snowboarden|5.3;Reiten|5.5;Kampfsport|10;Golf|4.8;Trampolin|4.5;Skateboard|5
+Alltag|Putzen|3.3;Staubsaugen|3.3;Aufräumen|2.5;Kochen|2;Einkaufen|2.3;Gartenarbeit|3.8;Mit Kindern spielen|3.5;Kisten tragen / Umzug|6;Fenster putzen|3.2;Wäsche machen|2`.split('\n').flatMap((l,ci)=>{const [cat,rest]=[l.slice(0,l.indexOf('|')),l.slice(l.indexOf('|')+1)];return rest.split(';').map((x,i)=>{const [n,m]=x.split('|');return {id:'a'+ci+'_'+i,cat,name:n,met:+m}})});
+const ACTCATS=[...new Set(ACTS.map(a=>a.cat))];
+const WORKOUTS=[['Ganzkörper für Anfänger',[['Hampelmänner',5],['Kniebeugen',5],['Liegestütze',5],['Ausfallschritte',5],['Plank / Unterarmstütz',5],['Dehnen',5]]],
+ ['Beine & Po',[['Kniebeugen',8],['Ausfallschritte',8],['Hip Thrusts',8],['Beinpresse',6],['Stretching nach dem Training',5]]],
+ ['Oberkörper',[['Bankdrücken',8],['Rudern am Kabel',8],['Schulterdrücken',6],['Bizeps-Curls',5],['Trizeps-Dips',5],['Stretching nach dem Training',3]]],
+ ['Anfänger-Cardio',[['Spazieren (normal)',5],['Zügig gehen',10],['Crosstrainer',10]]],
+ ['HIIT 20 Minuten',[['Hampelmänner',4],['Burpees',4],['Mountain Climbers',4],['Seilspringen',4],['Dehnen',4]]],
+ ['Bauch kurz & knackig',[['Sit-ups / Crunches',5],['Plank / Unterarmstütz',5],['Mountain Climbers',5]]],
+ ['Yoga am Morgen',[['Yoga (Hatha)',15],['Meditation / Atmen',5]]],
+ ['Spaziergang + Dehnen',[['Spazieren (normal)',30],['Dehnen',10]]],
+ ['Tanz-Party zu Hause',[['K-Pop-Dance-Cover',15],['Tanzen (Party)',15],['Dehnen',5]]]].map(([n,l],i)=>({id:'w'+i,name:n,items:l.map(([x,m])=>({name:x,min:m}))}));
+const workouts=()=>doc('workouts',{list:[]});
+const actMet=n=>(ACTS.find(a=>a.name===n)||{met:4}).met;
+const actKcal=(met,min)=>r0(met*latestWeight()*min/60);
+const dayActs=d=>Array.isArray(d.act)?d.act:[];
+const burned=d=>dayActs(d).reduce((s,a)=>s+(a.kcal||0),0);
+const burnedNet=d=>dayActs(d).reduce((s,a)=>s+(a.kcal||0)*Math.max(0,(a.met||4)-1)/(a.met||4),0);
+const dayGoal=(d,pl)=>pl.kcal+(prof().sportAdd?r0(burnedNet(d)):0);
+const wkMin=w=>w.items.reduce((s,x)=>s+x.min,0),wkKcal=w=>w.items.reduce((s,x)=>s+actKcal(actMet(x.name),x.min),0);
+function actSheet(tab){
+  st.actTab=tab||st.actTab||'liste';
+  const T=st.actTab,tabs=`<div class="seg" style="grid-template-columns:repeat(3,1fr)">${[['liste','Übungen'],['workouts','Workouts'],['ki','Freitext']].map(([k,n])=>`<button class="${T===k?'on':''}" data-act="actTab" data-k="${k}">${n}</button>`).join('')}</div>`;
+  let body='';
+  if(T==='liste')body=`<input id="aq" type="search" placeholder="z. B. Schwimmen, Yoga, Kniebeugen" autocomplete="off" value="${esc(st.aq||'')}"><div class="hscroll" style="margin:10px 0">${['',...ACTCATS].map(c=>`<button class="chip ${(st.acat||'')===c?'on':''}" data-act="acat" data-c="${esc(c)}">${c||'Alle'}</button>`).join('')}</div><div id="ares"></div>`;
+  else if(T==='workouts'){const own=workouts().list;body=`${own.length?'<p class="small mute" style="margin:10px 0 0"><b>Deine Workouts</b></p>'+own.map(w=>wkRow(w,true)).join(''):''}<p class="small mute" style="margin:12px 0 0"><b>Fertige Workouts</b></p>${WORKOUTS.map(w=>wkRow(w)).join('')}<button class="big ghost" style="margin-top:12px" data-act="wkNew">${ic('plus')} Eigenes Workout bauen</button>`}
+  else body=`<p class="small mute">Beschreib, was du gemacht hast. Die KI schätzt den Verbrauch für dein Gewicht.</p><input id="aiActIn" placeholder="z. B. 45 Minuten Volleyball am Strand"><button class="big" style="margin-top:10px" data-act="actAI">${ic('spark')} Schätzen</button><p class="small mute" id="actAIMsg"></p>`;
+  openSheet(`<h2>Bewegung eintragen</h2>${tabs}${body}`);
+  if(T==='liste')renderActs();
+}
+const wkRow=(w,own)=>`<button class="entry" data-act="wkPick" data-id="${esc(w.id)}" style="background:var(--card);box-shadow:var(--shadow);margin-top:8px;min-height:56px;align-items:center"><span><b>${esc(w.name)}</b><br><span class="small mute">${wkMin(w)} Min · ca. ${fmt(wkKcal(w),0)} kcal · ${w.items.length} Übungen</span></span>${ic('plus','color:var(--acc)')}</button>`;
+function renderActs(){
+  const q=(st.aq||'').trim().toLowerCase(),c=st.acat||'',recent=[...new Set((prof().actRecent||[]))];
+  let l=ACTS.filter(a=>(!c||a.cat===c)&&(!q||a.name.toLowerCase().includes(q)||a.cat.toLowerCase().includes(q)));
+  if(!q&&!c)l=[...recent.map(n=>ACTS.find(a=>a.name===n)).filter(Boolean),...l.filter(a=>!recent.includes(a.name))];
+  const el=$('#ares');if(!el)return;
+  el.innerHTML=l.slice(0,q||c?80:40).map(a=>`<button class="entry" data-act="actPick" data-id="${a.id}" style="background:var(--card);box-shadow:var(--shadow);margin-top:8px;min-height:52px;align-items:center"><span><b>${esc(a.name)}</b><br><span class="small mute">${esc(a.cat)} · ca. ${fmt(actKcal(a.met,30),0)} kcal in 30 Min</span></span>${ic('plus','color:var(--acc)')}</button>`).join('')||`<p class="mute">Nichts gefunden. Probier „Freitext“, dann schätzt die KI.</p>`;
+}
+function actAmount(a){
+  st.actSel={name:a.name,met:a.met,min:a.min||30};
+  openSheet(`<h2>${esc(a.name)}</h2><p class="mute small">MET-Wert ${fmt(a.met)} · dein Gewicht ${fmt(latestWeight())} kg</p><label class="f">Wie lange? (Minuten)</label><input id="actMin" type="number" inputmode="numeric" value="${st.actSel.min}" style="font-size:24px;text-align:center">
+  <div class="hscroll" style="margin:10px 0">${[10,15,20,30,45,60,90].map(m=>`<button class="chip" data-act="actMinChip" data-m="${m}">${m} Min</button>`).join('')}</div><div class="card" id="actCalc" style="text-align:center"></div><button class="big" data-act="actSave">Eintragen</button>`);
+  calcAct();
+}
+function calcAct(){const s=st.actSel,m=num(($('#actMin')||{}).value,0);s.min=m;const el=$('#actCalc');if(el)el.innerHTML=`<div class="num" style="font-size:34px">${fmt(actKcal(s.met,m),0)} kcal</div><div class="small mute">verbraucht (geschätzt)</div>`}
+function addAct(x){
+  const k=st.day,d=getDay(k);if(!Array.isArray(d.act))d.act=[];
+  d.act.push({id:uid(),name:String(x.name).slice(0,60),min:r0(x.min),met:x.met,kcal:r0(x.kcal),t:Date.now()});saveDay(k);
+  if(x.recent!==false){const p=prof();p.actRecent=[x.name,...(p.actRecent||[]).filter(n=>n!==x.name)].slice(0,8);save('profile')}
+  closeSheet();st.buddyI++;render();toast(`${fmt(x.kcal,0)} kcal verbrannt. Stark!`);
+}
+function wkEditor(){
+  const w=st.wk;
+  openSheet(`<h2>Eigenes Workout</h2><label class="f">Name</label><input id="wkN" value="${esc(w.name)}" placeholder="z. B. Mein Montags-Workout">
+  <label class="f">Übungen</label>${w.items.map((x,i)=>`<div class="row" style="margin-top:6px"><span style="flex:1"><b>${esc(x.name)}</b></span><input type="number" inputmode="numeric" data-wk="${i}" value="${x.min}" style="width:76px;min-height:42px;padding:6px 8px"><span class="small mute">Min</span><button class="btn" data-act="wkDel" data-i="${i}" aria-label="entfernen">${ic('trash')}</button></div>`).join('')||'<p class="small mute">Noch keine Übung.</p>'}
+  <label class="f">Übung hinzufügen</label><select id="wkAdd">${ACTCATS.map(c=>`<optgroup label="${esc(c)}">${ACTS.filter(a=>a.cat===c).map(a=>`<option>${esc(a.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn" style="margin-top:8px" data-act="wkAddDo">${ic('plus')} Hinzufügen</button>
+  <p class="small mute" style="margin-top:12px">${wkMin(w)} Min · ca. ${fmt(wkKcal(w),0)} kcal</p><button class="big" data-act="wkSave">Workout speichern</button>${w.id&&String(w.id).startsWith('o')?`<button class="big ghost" style="margin-top:10px" data-act="wkRemove">${ic('trash')} Workout löschen</button>`:''}`);
+}
+const P_ACT=t=>`Die Person hat sich bewegt: "${String(t).replace(/"/g,"'").slice(0,200)}". Schätze Dauer in Minuten (typisch, falls nicht genannt) und den MET-Wert nach dem Compendium of Physical Activities. Nur JSON: {"name":"kurzer deutscher Name","minutes":30,"met":4}`;
+
 /* ---------- Rezepte ---------- */
 function recipeSheet(r){
   st.add={meal:r.meals.includes(defMeal())?defMeal():r.meals[0]||defMeal(),recipe:r,por:1};
@@ -1173,7 +1244,7 @@ const pick=(id)=>{$('#'+id).value='';$('#'+id).click()};
 const A={
   tab:b=>{st.tab=b.dataset.t;closeSheet();render();window.scrollTo(0,0)},
   close:()=>closeSheet(),
-  quick:()=>openSheet(`<h2>Was möchtest du eintragen?</h2><div class="quick" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px"><button data-act="photo">${ic('cam')}Foto vom Essen</button><button data-act="barcode">${ic('bar')}Barcode</button><button data-act="voice">${ic('mic')}Sprechen</button><button data-act="search">${ic('search')}Suchen</button></div><button class="big ghost" data-act="tab" data-t="rezepte" style="margin-bottom:10px">${ic('book')} Rezept</button><button class="big ghost" data-act="sheetWater">${ic('plus')} 1 Glas Wasser</button>`),
+  quick:()=>openSheet(`<h2>Was möchtest du eintragen?</h2><div class="quick" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px"><button data-act="photo">${ic('cam')}Foto vom Essen</button><button data-act="barcode">${ic('bar')}Barcode</button><button data-act="voice">${ic('mic')}Sprechen</button><button data-act="search">${ic('search')}Suchen</button></div><div class="row" style="margin-bottom:10px"><button class="big ghost" data-act="tab" data-t="rezepte">${ic('book')} Rezept</button><button class="big ghost" data-act="actAdd">${ic('flame')} Bewegung</button></div><button class="big ghost" data-act="sheetWater">${ic('plus')} 1 Glas Wasser</button>`),
   sheetWater:()=>{closeSheet();A.water({dataset:{n:250}})},
   day:b=>{const n=+b.dataset.n,k=addDays(st.day,n);if(k>dk())return;st.day=k;render()},
   buddy:()=>{st.buddyI++;render()},
@@ -1209,6 +1280,28 @@ const A={
     const sum=on.reduce((s,x)=>s+x.kcal,0);st.ai=null;closeSheet();st.buddyI++;render();toast(`${fmt(sum,0)} kcal eingetragen. Lecker!`)},
   aiRedo:()=>{const h=$('#aiHint').value.trim();if(!h)return;if(st.ai&&st.ai.voice){st.voice={meal:st.ai.forced||null};voiceRun((st.ai.said||'')+'. Korrektur: '+h,null);return}runAI(null,h)},
   voice:()=>voiceSheet(st.add&&st.add.meal),
+  actAdd:()=>{st.aq='';actSheet()},
+  actTab:b=>actSheet(b.dataset.k),
+  acat:b=>{st.acat=b.dataset.c;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderActs()},
+  actPick:b=>{const a=ACTS.find(x=>x.id===b.dataset.id);if(a)actAmount(a)},
+  actMinChip:b=>{$('#actMin').value=b.dataset.m;calcAct()},
+  actSave:()=>{const s=st.actSel;if(!(s.min>0)){toast('Bitte die Minuten eintragen.');return}addAct({name:s.name,min:s.min,met:s.met,kcal:actKcal(s.met,s.min)})},
+  actAI:async b=>{const t=($('#aiActIn').value||'').trim();if(t.length<3){$('#actAIMsg').textContent='Schreib kurz, was du gemacht hast.';return}b.disabled=true;$('#actAIMsg').textContent='Ich schätze …';
+    try{const r=await askAI(P_ACT(t));const met=clamp(num(r.met,4),1,20),min=clamp(num(r.minutes,30),1,600);actAmount({name:String(r.name||t).slice(0,60),met,min})}catch(e){if(e&&e.code==='cancel')return;const m=$('#actAIMsg');if(m)m.textContent=aiErr(e);b.disabled=false}},
+  actEntry:b=>{const d=getDay(st.day),a=dayActs(d).find(x=>x.id===b.dataset.id);if(!a)return;st.editAct=a.id;
+    openSheet(`<h2>${esc(a.name)}</h2><p class="mute">${fmt(a.kcal,0)} kcal verbraucht</p><label class="f">Minuten</label><input id="eaMin" type="number" inputmode="numeric" value="${a.min}"><button class="big" style="margin-top:12px" data-act="actEdSave">Speichern</button><button class="big ghost" style="margin-top:10px" data-act="actEdDel">${ic('trash')} Löschen</button>`)},
+  actEdSave:()=>{const d=getDay(st.day),a=dayActs(d).find(x=>x.id===st.editAct),m=num($('#eaMin').value,NaN);if(a&&m>0){a.kcal=r0(a.kcal*m/(a.min||m));a.min=r0(m);saveDay(st.day)}closeSheet();render()},
+  actEdDel:()=>{const k=st.day,d=getDay(k),l=dayActs(d),i=l.findIndex(x=>x.id===st.editAct);if(i<0)return;const [a]=l.splice(i,1);saveDay(k);closeSheet();render();toast('Gelöscht.','Rückgängig',()=>{const dd=getDay(k);if(!Array.isArray(dd.act))dd.act=[];dd.act.splice(i,0,a);saveDay(k);render()})},
+  wkPick:b=>{const w=[...workouts().list,...WORKOUTS].find(x=>x.id===b.dataset.id);if(!w)return;st.wkSel=w;
+    openSheet(`<h2>${esc(w.name)}</h2><ul>${w.items.map(x=>`<li>${esc(x.name)} – ${x.min} Min</li>`).join('')}</ul><div class="card stat"><div><div class="num">${wkMin(w)}</div><div class="small mute">Minuten</div></div><div><div class="num">${fmt(wkKcal(w),0)}</div><div class="small mute">kcal</div></div><div><div class="num">${w.items.length}</div><div class="small mute">Übungen</div></div></div><button class="big" data-act="wkLog">Geschafft! Eintragen</button><button class="big ghost" style="margin-top:10px" data-act="wkEdit">${ic('pen')} ${String(w.id).startsWith('o')?'Bearbeiten':'Als eigenes Workout anpassen'}</button>`)},
+  wkLog:()=>{const w=st.wkSel;addAct({name:'Workout: '+w.name,min:wkMin(w),met:r0(wkKcal(w)/(latestWeight()*wkMin(w)/60)*10)/10,kcal:wkKcal(w),recent:false})},
+  wkEdit:()=>{const w=st.wkSel,own=String(w.id).startsWith('o');st.wk={id:own?w.id:null,name:own?w.name:w.name+' (meins)',items:w.items.map(x=>({...x}))};wkEditor()},
+  wkNew:()=>{st.wk={id:null,name:'',items:[]};wkEditor()},
+  wkAddDo:()=>{st.wk.name=$('#wkN').value;st.wk.items.push({name:$('#wkAdd').value,min:5});wkEditor()},
+  wkDel:b=>{st.wk.name=$('#wkN').value;st.wk.items.splice(+b.dataset.i,1);wkEditor()},
+  wkSave:()=>{const w=st.wk,n=$('#wkN').value.trim();if(!n||!w.items.length){toast('Bitte Name und mindestens eine Übung.');return}const l=workouts().list,o={id:w.id||'o'+uid(),name:n.slice(0,50),items:w.items.filter(x=>x.min>0)};const i=l.findIndex(x=>x.id===o.id);if(i>=0)l[i]=o;else l.unshift(o);save('workouts');toast('Workout gespeichert!');actSheet('workouts')},
+  wkRemove:()=>{const l=workouts().list,i=l.findIndex(x=>x.id===st.wk.id);if(i>=0){const [w]=l.splice(i,1);save('workouts');actSheet('workouts');toast('Workout gelöscht.','Rückgängig',()=>{workouts().list.splice(i,0,w);save('workouts');actSheet('workouts')})}},
+  sportAdd:()=>{const p=prof();p.sportAdd=!p.sportAdd;save('profile');render()},
   micGo:()=>micGo(),
   voiceGo:()=>voiceGo(),
   aiText:()=>{const q=($('#sq')||{}).value||'';if(q.trim().length<2)return;st.ai={mode:'text',q:q.trim(),meal:(st.add&&st.add.meal)||defMeal()};runAI(null,'')},
@@ -1262,6 +1355,9 @@ document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='sq'){clearTimeout(st.sqT);st.sqT=setTimeout(()=>renderSearch(t.value),160)}
   else if(t.id==='amtG')calcAmt();
+  else if(t.id==='aq'){st.aq=t.value;renderActs()}
+  else if(t.id==='actMin')calcAct();
+  else if(t.dataset.wk){const x=st.wk.items[+t.dataset.wk];if(x)x.min=clamp(num(t.value),0,600)}
   else if(t.id==='zoomR'){const s=scanReader;if(s&&s.track)s.track.applyConstraints({advanced:[{zoom:+t.value}]}).catch(()=>{})}
   else if(t.id==='rq'){st.rf.q=t.value;clearTimeout(noteT);noteT=setTimeout(()=>{render();const i=$('#rq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},350)}
   else if(t.id==='note'){const k=st.day;getDay(k).note=t.value.slice(0,2000);clearTimeout(noteT);noteT=setTimeout(()=>saveDay(k),800)}
