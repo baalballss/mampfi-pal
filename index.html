@@ -986,7 +986,7 @@ async function geminiModels(key){
   if(best[0])LS.set('gauto',best.slice(0,4).join(','));
   return best;
 }
-const NOTHINK=new Set();
+const NOTHINK=new Set(LS.get('gnothink').split(',').filter(Boolean));
 function thinkCfg(m){if(NOTHINK.has(m)||/pro/.test(m))return null;if(/gemini-3/.test(m))return {thinkingLevel:'minimal'};if(/flash/.test(m))return {thinkingBudget:0};return null}
 function aiProg(t,frac){const p=$('#aiProg');if(p&&t)p.textContent=t;const b=$('#aiBar');if(b&&frac!=null)b.style.width=Math.round(clamp(frac,0.03,1)*100)+'%'}
 async function askGemini(prompt,blob){
@@ -1002,7 +1002,7 @@ async function askGemini(prompt,blob){
     if(job.cancel)throw {code:'cancel'};if(Date.now()>deadline)break;
     n++;const ts=Date.now();aiProg(`${n>1?'Noch ein Versuch':'Ich frage die KI'} … (${n}/${total*(pass+1)})`,((pass?total:0)+models.indexOf(m))/(total*(pass+1)));
     const tick=setInterval(()=>aiProg(null,((pass?total:0)+models.indexOf(m)+Math.min(1,(Date.now()-ts)/per))/(total*(pass+1))),300);
-    const gc={responseMimeType:'application/json',temperature:0.2,maxOutputTokens:1500},tc=thinkCfg(m);if(tc)gc.thinkingConfig=tc;
+    const tc=thinkCfg(m),gc={responseMimeType:'application/json',temperature:0.2,maxOutputTokens:tc?2048:8192};if(tc)gc.thinkingConfig=tc;
     let r;const ac=new AbortController();job.ac=ac;const to=setTimeout(()=>ac.abort(),per);
     try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({contents:[{parts}],generationConfig:gc}),signal:ac.signal})}
     catch(e){clearTimeout(to);clearInterval(tick);if(job.cancel)throw {code:'cancel'};if(e&&e.name==='AbortError'){last={code:'timeout',msg:m+': über '+per/1000+' s'};continue}throw {code:'offline',msg:String(e&&e.message||e)}}
@@ -1010,7 +1010,7 @@ async function askGemini(prompt,blob){
     try{
     if(r.status===404){last={code:'model'};continue}
     if(r.status===400||r.status===401||r.status===403||r.status===429){let t='';try{const er=(await r.json()).error||{};t=(er.message||'')+' '+JSON.stringify(er.details||'')}catch(e){}
-      if(r.status===400&&tc&&/think/i.test(t)){NOTHINK.add(m);models.splice(models.indexOf(m)+1,0,m);continue}
+      if(r.status===400&&tc){NOTHINK.add(m);LS.set('gnothink',[...NOTHINK].join(','));models.splice(models.indexOf(m)+1,0,m);aiProg('Noch ein Versuch …');continue}
       if(/limit: ?0|not found|not supported|model/i.test(t)&&!/API key not valid/i.test(t)){last={code:'model',msg:t.slice(0,160)};continue}
       if(r.status===429){last={code:'rate_limited',msg:t.slice(0,160)};continue}if(r.status!==400||/api key|API_KEY|permission|unauthori[sz]ed/i.test(t))throw {code:'bad_key',msg:t.slice(0,160)};last={code:'bad_request',msg:m+': '+t.slice(0,140)};continue}
     if(!r.ok){let t='';try{t=((await r.json()).error||{}).message||''}catch(e){}last={code:'unavailable',msg:m+': HTTP '+r.status+' '+String(t).slice(0,100)};continue}
@@ -1272,8 +1272,8 @@ async function barcodeFound(code){
 }
 async function onLabel(file){
   loading('Ich lese die Nährwerte …');
-  try{const {blob}=await shrink(file,1600);const r=await askClaude(P_LABEL,blob);if(r.error)throw {msg:r.error};productSheet(r)}
-  catch(e){if(e&&e.code==='cancel')return;openSheet(`<h2>Hm …</h2><p>${esc(e&&e.msg?e.msg:aiErr(e))}</p><button class="big" data-act="labelPhoto">${ic('cam')} Nochmal fotografieren</button><button class="big ghost" style="margin-top:10px" data-act="productManual">Werte selbst eingeben</button>`)}
+  try{const {blob}=await shrink(file,1600);const r=await askClaude(P_LABEL,blob);if(r.error)throw {code:'ai_said',msg:r.error};productSheet(r)}
+  catch(e){if(e&&e.code==='cancel')return;openSheet(`<h2>Hm …</h2><p>${e&&e.code==='ai_said'?esc(e.msg):esc(aiErr(e))+(e&&e.msg?`<br><span class="small mute" style="word-break:break-word">Technisch: ${esc(String(e.msg).slice(0,140))}</span>`:'')}</p><button class="big" data-act="labelPhoto">${ic('cam')} Nochmal fotografieren</button><button class="big ghost" style="margin-top:10px" data-act="productManual">Werte selbst eingeben</button>`)}
 }
 function productSheet(v={}){
   const n=k=>v[k]!=null&&v[k]!==''?r0(num(v[k])*10)/10:'';
@@ -1402,10 +1402,10 @@ function petBuddy(r){
 }
 async function onPet(file){
   loading('Ich schaue mir dein Haustier an …');const job=st.job;
-  try{const {blob}=await shrink(file,1024);const r=await askAI(P_PET(),blob);if(job.cancel)return;if(r.error)throw {msg:r.error};
+  try{const {blob}=await shrink(file,1024);const r=await askAI(P_PET(),blob);if(job.cancel)return;if(r.error)throw {code:'ai_said',msg:r.error};
     st.petB=petBuddy(r);const sp=SP[st.petB.sp];
     openSheet(`<h2>Das ist dein Haustier-Buddy!</h2><div style="text-align:center">${buddySVG(st.petB,170)}</div><p style="text-align:center;margin:4px 0"><b>${esc(sp.n)}${st.petB.breed?' · '+esc(st.petB.breed):''}</b></p>${r.note?`<p class="bubble">${esc(String(r.note).slice(0,160))}</p>`:''}<button class="big" style="margin-top:12px" data-act="petOk">Übernehmen</button><button class="big ghost" style="margin-top:10px" data-act="petPhoto">${ic('cam')} Anderes Foto</button><p class="small mute" style="margin-top:10px">Danach kannst du Farben, Ohren, Muster usw. unter „Buddy“ weiter anpassen.</p>`)}
-  catch(e){if(e&&e.code==='cancel')return;openSheet(`<h2>Hm …</h2><p>${esc(e&&e.msg?e.msg:aiErr(e))}</p><button class="big" data-act="petPhoto">${ic('cam')} Nochmal versuchen</button>`)}
+  catch(e){if(e&&e.code==='cancel')return;openSheet(`<h2>Hm …</h2><p>${e&&e.code==='ai_said'?esc(e.msg):esc(aiErr(e))+(e&&e.msg?`<br><span class="small mute" style="word-break:break-word">Technisch: ${esc(String(e.msg).slice(0,140))}</span>`:'')}</p><button class="big" data-act="petPhoto">${ic('cam')} Nochmal versuchen</button>`)}
 }
 
 /* ---------- Extras: Woche, Favoriten, Fasten, Nährstoffe ---------- */
@@ -1567,7 +1567,7 @@ const A={
   bSw:b=>{prof().buddy[b.dataset.f]=b.dataset.c;save('profile');render()},
   bAuto:b=>{prof().buddy[b.dataset.f]='';save('profile');render()},
   bRand:()=>{randomBuddy();render()},
-  gSave:()=>{LS.set('gauto','');LS.set('gkey',$('#gKey').value.replace(/[^A-Za-z0-9_.-]/g,''));LS.set('gmodel',$('#gModel').value.trim());toast('Gespeichert.');render()},
+  gSave:()=>{LS.set('gauto','');LS.set('gnothink','');NOTHINK.clear();LS.set('gkey',$('#gKey').value.replace(/[^A-Za-z0-9_.-]/g,''));LS.set('gmodel',$('#gModel').value.trim());toast('Gespeichert.');render()},
   gDel:()=>{LS.set('gkey','');render()},
   gTest:async()=>{const k=$('#gKey').value.replace(/[^A-Za-z0-9_.-]/g,'');$('#gKey').value=k;LS.set('gkey',k);LS.set('gmodel',$('#gModel').value.trim());if(!/^(AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_.-]{20,})$/.test(k)){$('#gMsg').textContent='Der Schlüssel sieht unvollständig aus. Er beginnt mit „AQ.“ (oder „AIza“). Kopiere ihn nochmal komplett aus AI Studio.';return}$('#gMsg').textContent='Prüfe Verbindung …';LS.set('gauto','');try{const ms=await geminiModels(k);$('#gMsg').textContent=`Verbindung ok (${ms.length} Modelle, nehme ${ms[0]||'?'}). Teste Antwort …`}catch(e){$('#gMsg').textContent='Schritt 1 (Verbindung): '+aiErr(e)+' ['+(e.code||'?')+(e.msg?': '+e.msg:'')+']';return}try{const r=await askGemini('Antworte nur mit diesem JSON-Objekt: {"ok":true}');$('#gMsg').textContent=r&&r.ok?'Funktioniert! 🎉':'Antwort erhalten, die KI funktioniert.'}catch(e){$('#gMsg').textContent='Schritt 2 (Antwort): '+aiErr(e)+' ['+((e&&(e.code||e.name))||'?')+(e&&(e.msg||e.message)?': '+(e.msg||e.message):'')+']'}},
   bkCopy:async()=>{try{await navigator.clipboard.writeText(backupJSON());toast('Sicherung kopiert. Füge sie z. B. in Notizen ein.')}catch(e){openSheet(`<h2>Sicherung</h2><p class="small mute">Markiere den Text und kopiere ihn.</p><textarea readonly style="min-height:200px">${esc(backupJSON())}</textarea>`)}},
